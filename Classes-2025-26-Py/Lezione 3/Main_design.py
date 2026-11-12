@@ -1,4 +1,6 @@
 import numpy as np
+import matplotlib
+matplotlib.use('Agg')  # Use non-interactive backend
 import matplotlib.pyplot as plt
 
 # --- Funzioni termodinamiche ---
@@ -138,14 +140,16 @@ plt.subplot(1, 3, 2)
 plt.plot(OPR_range, mf_fuel, 'g', label='Portata di carburante [kg/s]')
 plt.grid(True)
 plt.xlabel('OPR [-]')
-plt.legend()
+plt.legend('Portata di carburante [kg/s]')
 
 # 3. TSFC
 plt.subplot(1, 3, 3)
 plt.plot(OPR_range, TSFC, 'b', label='TSFC [kg/(kN·s)]')
 plt.grid(True)
 plt.xlabel('OPR [-]')
-plt.legend()
+plt.legend('TSFC [kg/(kN·s)]')
 
 plt.tight_layout()
-plt.show()
+plt.savefig('design_plots.png', dpi=300, bbox_inches='tight')
+print("Plots saved to 'design_plots.png'")
+print("Design analysis complete. Results for OPR range 1-25 have been generated.")
