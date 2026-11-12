@@ -8,9 +8,10 @@ pressure ratio data, and can scale the map to design conditions.
 """
 
 import numpy as np
+import os
 
 
-def import_compressor_map(filename='CompressorMap.txt'):
+def import_compressor_map(filename=None):
     """
     Import compressor map data from text file.
     
@@ -27,6 +28,11 @@ def import_compressor_map(filename='CompressorMap.txt'):
         Num_Ncor: number of corrected speed points
         Num_Beta: number of beta points
     """
+    # If filename is not provided, use the default path relative to this script
+    if filename is None:
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        filename = os.path.join(script_dir, 'CompressorMap.txt')
+    
     # Read the file - equivalent to MATLAB's textscan(fid, '%s')
     with open(filename, 'r') as f:
         data = f.read().split()
@@ -135,7 +141,7 @@ def import_compressor_map(filename='CompressorMap.txt'):
     return N, massflow, efficiency, p_ratio, surge, Num_Ncor, Num_Beta
 
 
-def plot_original_map(N, massflow, efficiency, p_ratio, surge, Num_Ncor, Num_Beta):
+def plot_original_map(N, massflow, efficiency, p_ratio, surge, Num_Ncor, Num_Beta, script_dir=None):
     """
     Plot the original compressor map - Figure 1.
     
@@ -178,6 +184,12 @@ def plot_original_map(N, massflow, efficiency, p_ratio, surge, Num_Ncor, Num_Bet
         plt.ylabel('Pressure Ratio')
         plt.title('Compressor Map - Original Data')
         
+        # Save figure as PNG in script directory
+        if script_dir:
+            output_path = os.path.join(script_dir, 'compressor_map_original.png')
+            plt.savefig(output_path, dpi=300, bbox_inches='tight')
+            print(f"Saved original map to: {output_path}")
+        
         return massflow_map_design, efficiency_map_design, p_ratio_map_design
     except ImportError:
         print("Matplotlib not available. Skipping plotting.")
@@ -204,17 +216,18 @@ def scale_compressor_map(massflow, efficiency, p_ratio, surge,
     # Scale pressure ratio
     p_ratio_scaled = (p_ratio - 1) / (p_ratio_map_design - 1) * (p_ratio_cycle_design - 1) + 1
     
-    # Scale surge line
+    # Scale surge line (surge has shape: 2 x N, row 0 = mass flow, row 1 = pressure ratio)
     surge_scaled = surge.copy()
     if surge.size > 0:
-        surge_scaled[:, 0] = surge[:, 0] / massflow_map_design * massflow_cycle_design
-        surge_scaled[:, 1] = (surge[:, 1] - 1) / (p_ratio_map_design - 1) * (p_ratio_cycle_design - 1) + 1
+        surge_scaled[0, :] = surge[0, :] / massflow_map_design * massflow_cycle_design
+        surge_scaled[1, :] = (surge[1, :] - 1) / (p_ratio_map_design - 1) * (p_ratio_cycle_design - 1) + 1
     
     return massflow_scaled, efficiency_scaled, p_ratio_scaled, surge_scaled
 
 
 def plot_scaled_map(massflow_scaled, efficiency_scaled, p_ratio_scaled, surge_scaled,
-                    massflow_cycle_design=51, efficiency_cycle_design=0.88, p_ratio_cycle_design=25):
+                    massflow_cycle_design=51, efficiency_cycle_design=0.88, p_ratio_cycle_design=25,
+                    script_dir=None):
     """Plot the scaled compressor map - Figure 2."""
     try:
         import matplotlib.pyplot as plt
@@ -230,9 +243,9 @@ def plot_scaled_map(massflow_scaled, efficiency_scaled, p_ratio_scaled, surge_sc
         CS = plt.contour(massflow_scaled, p_ratio_scaled, efficiency_scaled, levels=10, colors='k', linestyles='dashed')
         plt.clabel(CS, inline=True, fontsize=8)
         
-        # Plot surge line
+        # Plot surge line (surge_scaled has shape: 2 x N, row 0 = mass flow, row 1 = pressure ratio)
         if surge_scaled.size > 0:
-            plt.plot(surge_scaled[:, 0], surge_scaled[:, 1], 'r-', linewidth=1.5)
+            plt.plot(surge_scaled[0, :], surge_scaled[1, :], 'r-', linewidth=1.5)
         
         # Plot design point
         plt.scatter(massflow_cycle_design, p_ratio_cycle_design, 
@@ -241,6 +254,13 @@ def plot_scaled_map(massflow_scaled, efficiency_scaled, p_ratio_scaled, surge_sc
         plt.xlabel('Mass Flow (scaled)')
         plt.ylabel('Pressure Ratio (scaled)')
         plt.title('Compressor Map - Scaled to Design Conditions')
+        
+        # Save figure as PNG in script directory
+        if script_dir:
+            output_path = os.path.join(script_dir, 'compressor_map_scaled.png')
+            plt.savefig(output_path, dpi=300, bbox_inches='tight')
+            print(f"Saved scaled map to: {output_path}")
+        
         plt.show()
     except ImportError:
         print("Matplotlib not available. Cannot plot scaled map.")
@@ -248,6 +268,9 @@ def plot_scaled_map(massflow_scaled, efficiency_scaled, p_ratio_scaled, surge_sc
 
 def main():
     """Main function."""
+    # Get script directory for saving output files
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    
     # Import data
     N, massflow, efficiency, p_ratio, surge, Num_Ncor, Num_Beta = import_compressor_map()
     
@@ -270,7 +293,7 @@ def main():
     
     # Find design point and plot original map
     massflow_map_design, efficiency_map_design, p_ratio_map_design = plot_original_map(
-        N, massflow, efficiency, p_ratio, surge, Num_Ncor, Num_Beta
+        N, massflow, efficiency, p_ratio, surge, Num_Ncor, Num_Beta, script_dir
     )
     
     print(f"\nDesign point from map (N=1, Beta index=13):")
@@ -292,7 +315,7 @@ def main():
         print(f"  Surge line scaled shape: {surge_scaled.shape}")
     
     # Plot scaled map
-    plot_scaled_map(massflow_scaled, efficiency_scaled, p_ratio_scaled, surge_scaled)
+    plot_scaled_map(massflow_scaled, efficiency_scaled, p_ratio_scaled, surge_scaled, script_dir=script_dir)
     
     return {
         'N': N,
