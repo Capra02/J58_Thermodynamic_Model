@@ -52,7 +52,6 @@ cp_gas = ideal_gas.heat_coefficient(k)
 T4 = Tmax
 P4 = P3 * p_ratio_combustor
 f = (cp_gas * T4 - cp_air * T3) / (LHV * eta_comb * T3)
-print("Il rapporto di dosatura è:",f)
 
 ## Turbine ##############
 eta_turb = 0.89
