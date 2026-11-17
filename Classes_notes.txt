@@ -1,0 +1,5 @@
+# remember that it is a 60s engine, high efficiencies are unreal in all 
+# 0D approach is suggested, every station is modelled as a black box. Every inlet and outlet parameters are connected with "Transfer functions", no cfd is implemented
+
+evaluate the total thrust balance.
+Climb condition has different decomposition of forces
