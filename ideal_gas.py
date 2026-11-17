@@ -1,5 +1,4 @@
 import math
-import ideal_gas
 
 # Global constant for air gas constant (J/(kg*K))
 R = 287.05
@@ -21,3 +20,17 @@ def sound_speed(t,k):
 def heat_coefficient(k):
     """Returns specific heat of ideal gas"""
     return R*k/(k-1)
+
+def static_temperature_from_mach(T,M,k):
+    """Returns the static temperature from the total temperature and mach number for an ideal gas"""
+    return T / (1 + (k-1)/2 * M**2)
+
+def static_pressure_from_mach(P,M,k):
+    """Returns the static pressure from the total pressure and mach number for an ideal gas"""
+    M_factor = (1+ (k-1)/2*M**2)
+    exponent = k/(k-1)
+    return P / M_factor **exponent
+
+def mach_from_pressure(P,p,k):
+    """Returns the mach number from total and static pressure for an isentropic ideal gas, subsonic branch"""
+    return math.sqrt(2/(k-1) * ((P/p)**((k-1)/k) - 1))
