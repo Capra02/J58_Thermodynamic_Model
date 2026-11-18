@@ -1,6 +1,7 @@
 import numpy as np
 import ideal_gas
-import components
+import stators
+import rotors
 
 # Gas Data
 from ideal_gas import R # global gas constant
@@ -37,36 +38,36 @@ T4 = Tmax
 M4 = 0.4
 
 # Turbine parameters
-eta_turb = 0.89
+eta_turb = 0.89 # isoentropic efficiency
 eta_mech = 0.99
+M5 = 0.1
 
 ## Free stream ###############################
-T0, P0, _, _, _, _, a0, v0 = components.free_stream(t0, p0, M0, k_air)
+T0, P0, _, _, _, _, a0, v0 = stators.free_stream(t0, p0, M0, k_air)
 
 ## Intake ############
-T2, P2, t2, p2, _, v2 = components.intake(T0,P0,M2,k_air,p_ratio_intake)
+T2, P2, t2, p2, _, v2 = stators.intake(T0,P0,M2,k_air,p_ratio_intake)
 
 ## Compressor ##############
 # Low Pressure Compressor
-T25, P25,_, t25, p25, _, _, v25 ,dH25 = components.compressor(T2,P2,k_air,OPR_low,eta_comp_low,M25)
+T25, P25,_, t25, p25, _, _, v25 ,dH25 = rotors.compressor(T2,P2,k_air,OPR_low,eta_comp_low,M25)
+
+## Bypass # to be implemented
 
 # High Pressure Compressor
-T3,P3,H3,t3,p3,d3,_,v3,dH3 = components.compressor(T25,P25,k_air,OPR_high,eta_comp_high,M3)
+T3,P3,H3,t3,p3,d3,_,v3,dH3 = rotors.compressor(T25,P25,k_air,OPR_high,eta_comp_high,M3)
 
 dH_compressor = dH25 + dH3
 
 # Combustor
-T4,P4,H4,t4,p4,a4,v4,d4,f = components.combustor(T4,P3,k_gas,H3,p_ratio_combustor,LHV,eta_comb,M4)
+T4,P4,H4,t4,p4,a4,v4,d4,f = stators.combustor(T4,P3,k_gas,H3,p_ratio_combustor,LHV,eta_comb,M4)
 
 
 ## Turbine ##############
+T5, P5, t5, p5, d5, a5, v5 = rotors.turbine(T4,P4,k_gas,dH_compressor,eta_mech,eta_turb,M5)
 
-
-DH_turbine = dH_compressor/eta_mech
-T5 = T4 - DH_turbine/(cp_gas*(1+f))
-TR_turbine = T4/T5
-PR_turbine = TR_turbine ** (k / eta_turb / (k-1))
-P5 = P4 / PR_turbine
+## Mixer ################
+# implement mixer function
 
 ## Nozzle ###############
 p_ratio_nozzle = 0.98

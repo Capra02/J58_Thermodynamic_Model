@@ -3,3 +3,14 @@
 
 evaluate the total thrust balance.
 Climb condition has different decomposition of forces
+
+design: calculate all areas, mass flows, thermodynamic. and all performance and efficiency figures
+
+off-design: evaluate off design condition given the geometries
+
+we need to evaluate efficiencies at different points.
+For the scope of the project we consider all statoric components efficiencies constant (intake, combustion chamber, mixer and nozzle).
+
+From the compressor map, all design hypotheses need to be validated. The commpressor map is based on teoria della similitudine.
+To read univocally the map we creata and auxiliary variable that assumes a value = 0 in the lower bounds of the map and =1 on the surge line.
+Usually 
