@@ -17,8 +17,8 @@ def sound_speed(t,k):
     """Returns the sound speed from temperature for an ideal coefficient"""
     return math.sqrt(k*R*t)
 
-def heat_coefficient(k):
-    """Returns specific heat of ideal gas"""
+def specific_heat_capacity(k):
+    """Returns specific heat capacity of ideal gas"""
     return R*k/(k-1)
 
 def static_temperature_from_mach(T,M,k):
