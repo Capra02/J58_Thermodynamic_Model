@@ -1,0 +1,20 @@
+TAKE OFF
+Engines: 1
+Mach: 0.32
+Altitude: 0m
+Fuel mass: 34019kg
+Post combustor: On
+
+CLIMB
+Engines: 2
+Mach: 1.53
+Altitude: 15298m
+Fuel mass: 15377kg
+Post combustor: TBD
+
+CRUISE
+Engines: 2
+Mach: 3.2
+Altitude: 25908m
+Fuel mass: 2268kg
+Post combustor: On

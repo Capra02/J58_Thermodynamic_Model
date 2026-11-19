@@ -35,7 +35,7 @@ M4 = 0.2
 # Turbine parameters
 eta_turb = 0.89 # isoentropic efficiency
 eta_mech = 0.99
-M5 = 0.1 # turbine discharche Mach
+M5 = 0.1 # turbine discharge Mach
 # Mixer
 # turned off in design condition
 # Post combustor
@@ -46,29 +46,56 @@ p_ratio_post_combustor = 0.95
 p_ratio_nozzle = 0.98
 
 ## Free stream ###############################
-T0, P0, _, _, _, a0, v0 = stators.free_stream(t0, p0, M0, k_air)
+free_stream_result = stators.free_stream(t0, p0, M0, k_air)
+T0 = free_stream_result.T
+P0 = free_stream_result.P
+a0 = free_stream_result.a
+v0 = free_stream_result.v
 
 ## Intake ############
-T2, P2, _, _, _, _, v2 = stators.intake(T0, P0, k_air, p_ratio_intake, M2)
+intake_result = stators.intake(T0, P0, k_air, p_ratio_intake, M2)
+T2 = intake_result.T
+P2 = intake_result.P
+v2 = intake_result.v
+d2 = intake_result.d
 
 ## Compressor ##############
 # Low Pressure Compressor
-T25, P25, _, _, _, _, _, dH25 = rotors.compressor(T2, P2, k_air, OPR_low, eta_comp_low, M25)
+comp_low_result = rotors.compressor(T2, P2, k_air, OPR_low, eta_comp_low, M25)
+T25 = comp_low_result.T
+P25 = comp_low_result.P
+dH25 = comp_low_result.dH
 
 ## No bypass at design point
 
 # High Pressure Compressor
-T3, P3, _, _, _, _, _, dH3 = rotors.compressor(T25, P25, k_air, OPR_high, eta_comp_high, M3)
+comp_high_result = rotors.compressor(T25, P25, k_air, OPR_high, eta_comp_high, M3)
+T3 = comp_high_result.T
+P3 = comp_high_result.P
+dH3 = comp_high_result.dH
+
 H3 = ideal_gas.specific_heat_capacity(k_air) * T3
 
 dH_compressor = dH25 + dH3
 
 # Combustor
-T4, P4, _, _, _, _, _, H4, f = stators.combustor(T4, P3, k_gas, H3, p_ratio_combustor, LHV, eta_comb, M4)
+combustor_result = stators.combustor(T4, P3, k_gas, H3, p_ratio_combustor, LHV, eta_comb, M4)
+T4 = combustor_result.T
+P4 = combustor_result.P
+H4 = combustor_result.H
+f_comb = combustor_result.f
 
 
 ## Turbine ##############
-T5, P5, H5, t5, p5, d5, a5, v5 = rotors.turbine(T4,P4,k_gas,dH_compressor,eta_mech,eta_turb,M5)
+turbine_result = rotors.turbine(T4, P4, k_gas, dH_compressor, eta_mech, eta_turb, M5)
+T5 = turbine_result.T
+P5 = turbine_result.P
+H5 = turbine_result.H
+t5 = turbine_result.t
+p5 = turbine_result.p
+d5 = turbine_result.d
+a5 = turbine_result.a
+v5 = turbine_result.v
 
 ## Mixer not needed since there is no bypass
 T6 = T5
@@ -77,18 +104,31 @@ H6 = H5
 M6 = M5
 
 ## Post-combustor
-T7, P7, _, _, _, _, _, H7, f = stators.combustor(T6, P6, k_gas, H6, p_ratio_post_combustor, LHV, eta_post_comb, M6)
+post_comb_result = stators.combustor(T6, P6, k_gas, H6, p_ratio_post_combustor, LHV, eta_post_comb, M6)
+T7 = post_comb_result.T
+P7 = post_comb_result.P
+H7 = post_comb_result.H
+f_post_comb = post_comb_result.f
 
 
 ## Nozzle ###############
-T9, P9, t9, p9, d9, a9, v9 = stators.nozzle(T7, P7, k_gas, p_ratio_nozzle,p0)
+nozzle_result = stators.nozzle(T7, P7, k_gas, p_ratio_nozzle, p0)
+T9 = nozzle_result.T
+P9 = nozzle_result.P
+t9 = nozzle_result.t
+p9 = nozzle_result.p
+d9 = nozzle_result.d
+a9 = nozzle_result.a
+v9 = nozzle_result.v
 
 
 ## Performance ##################
-Thrust_request = 70000 # N
-# we calculate mass flows from scecific thrust
+Thrust_request = 70000 # N  ## Placeholder number
+# we calculate mass flows from specific thrust
+f = f_comb + f_post_comb
 ST = (1+f)* v9 - v0 + (p9-p0)/(d9*v9)
 m_air = Thrust_request/ST
 mf_fuel = f * m_air
 
-print(f'The mass flow ratio required is {m_air} kg/s')
+## Areas
+A2 = m_air / (d2 * v2)

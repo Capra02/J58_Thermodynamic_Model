@@ -89,6 +89,20 @@ p_ratio_map_design = p_ratio(index_N_design, index_Beta_design);
 
 scatter(massflow_map_design, p_ratio_map_design, efficiency_map_design*100, 'filled', 'k') 
 
+%% Interpolare la mappa
+
+N_matrix = repmat(N,1,size(massflow,2));
+B_matrix = repmat(Beta,size(massflow,1),1);
+
+mf_func = griddedInterpolant(N_matrix,B_matrix,massflow);
+ef_func = griddedInterpolant(N_matrix,B_matrix,efficiency);
+pr_func = griddedInterpolant(N_matrix,B_matrix,p_ratio);
+
+mf_design = mf_func(N_des,Beta_Design);
+pr_design = pr_func(N_des,Beta_Design);
+ef_design = ef_func(N_des,Beta_Design);
+
+scatter(massflow_map_design, p_ratio_map_design, efficiency_map_design*100, 'filled', 'k')
 
 %% Scala della mappa
 
