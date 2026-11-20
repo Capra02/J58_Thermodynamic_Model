@@ -38,10 +38,10 @@ eta_mech = 0.99
 M5 = 0.1 # turbine discharge Mach
 # Mixer
 # turned off in design condition
-# Post combustor
+# Afterburner
 T7_max = 2000  
-eta_post_comb = 0.998
-p_ratio_post_combustor = 0.95
+eta_afterburner = 0.998
+p_ratio_afterburner = 0.95
 # Nozzle parameters
 p_ratio_nozzle = 0.98
 
@@ -103,12 +103,12 @@ P6 = P5
 H6 = H5
 M6 = M5
 
-## Post-combustor
-post_comb_result = stators.combustor(T6, P6, k_gas, H6, p_ratio_post_combustor, LHV, eta_post_comb, M6)
-T7 = post_comb_result.T
-P7 = post_comb_result.P
-H7 = post_comb_result.H
-f_post_comb = post_comb_result.f
+## Afterburner
+Afterburner_result = stators.combustor(T6, P6, k_gas, H6, p_ratio_afterburner, LHV, eta_afterburner, M6)
+T7 = Afterburner_result.T
+P7 = Afterburner_result.P
+H7 = Afterburner_result.H
+f_post_comb = Afterburner_result.f
 
 
 ## Nozzle ###############
