@@ -1,4 +1,5 @@
 import math
+from typing import Any
 
 # Global constant for air gas constant (J/(kg*K))
 R = 287.05
@@ -25,7 +26,7 @@ def static_temperature_from_mach(T,M,k):
     """Returns the static temperature from the total temperature and mach number for an ideal gas"""
     return T / (1 + (k-1)/2 * M**2)
 
-def static_pressure_from_mach(P,M,k):
+def static_pressure_from_mach(P: float, M: float, k: float) -> Any:
     """Returns the static pressure from the total pressure and mach number for an ideal gas"""
     M_factor = (1+ (k-1)/2*M**2)
     exponent = k/(k-1)

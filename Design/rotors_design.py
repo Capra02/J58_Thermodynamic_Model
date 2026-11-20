@@ -12,6 +12,7 @@ class CompressorResult:
     t: float      # Static temperature out
     p: float      # Static pressure out
     d: float      # Density out
+    M: float      # Mach number out
     a: float      # Speed of sound out
     v: float      # Velocity out
     dH: float     # Enthalpy change
@@ -26,8 +27,10 @@ class TurbineResult:
     t: float      # Static temperature out
     p: float      # Static pressure out
     d: float      # Density out
+    M: float      # Mach number out
     a: float      # Speed of sound out
     v: float      # Velocity out
+    dH: float     # Enthalpy change
 
 
 def compressor(T_in, P_in, k, OPR, eta_comp, M_out):
@@ -35,7 +38,7 @@ def compressor(T_in, P_in, k, OPR, eta_comp, M_out):
     P_out = OPR * P_in
     exponent = ((k - 1) / k)
     T_out_is = OPR**exponent * T_in
-    eta_is = ((OPR)**exponent - 1) / (OPR**(exponent / eta_comp) - 1)
+    eta_is = (OPR**exponent - 1) / (OPR**(exponent / eta_comp) - 1)
     T_out = (T_out_is - T_in) / eta_is + T_in
     cp = ideal_gas.specific_heat_capacity(k)
     H_out = cp * T_out
@@ -45,7 +48,7 @@ def compressor(T_in, P_in, k, OPR, eta_comp, M_out):
     d_out = p_out / (R * t_out)
     a_out = ideal_gas.sound_speed(t_out, k)
     v_out = a_out * M_out
-    return CompressorResult(T_out, P_out, H_out, t_out, p_out, d_out, a_out, v_out, dH)
+    return CompressorResult(T_out, P_out, H_out, t_out, p_out, d_out, M_out,a_out, v_out, dH)
 
 
 def turbine(T_in, P_in, k, dH, eta_mech, eta_turb, M_out):
@@ -63,4 +66,4 @@ def turbine(T_in, P_in, k, dH, eta_mech, eta_turb, M_out):
     a_out = ideal_gas.sound_speed(t_out, k)
     v_out = a_out * M_out
     d_out = p_out / (R * t_out)
-    return TurbineResult(T_out, P_out, H_out, t_out, p_out, d_out, a_out, v_out)
+    return TurbineResult(T_out, P_out, H_out, t_out, p_out, d_out,M_out, a_out, v_out,dH_turb)
