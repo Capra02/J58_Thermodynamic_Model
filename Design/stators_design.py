@@ -1,6 +1,9 @@
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import ideal_gas
 from ideal_gas import R
-from results import FlowState, CombustionState
+from results_dataclass import FlowState, CombustionState
 import math
 
 def free_stream(t, p, M, k):
@@ -37,7 +40,6 @@ def nozzle(T_in, P_in, k, p_ratio, p_amb):
     P_out = P_in * p_ratio
     T_out = T_in
     H_out = cp * T_out
-    p_sonic = ideal_gas.static_pressure_from_mach(P_in, 1, k)
     # perfectly expanded nozzle
     p_out = p_amb
     M_out = math.sqrt( 2/(k-1) * ( (P_out/p_out)**((k-1)/k) -1) )

@@ -1,7 +1,6 @@
 import stators_design
 import rotors_design
 import pandas as pd
-import numpy as np
 
 # Gas Data
 k_air = 1.4 # for dry air

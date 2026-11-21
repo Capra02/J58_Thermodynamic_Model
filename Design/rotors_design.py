@@ -1,6 +1,9 @@
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import ideal_gas
 from ideal_gas import R
-from results import ThermoState
+from results_dataclass import ThermoState
 
 
 def compressor(T_in, P_in, k, OPR, eta_comp, M_out):
