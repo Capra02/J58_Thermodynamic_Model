@@ -16,7 +16,9 @@ M0 = 0.32
 p_ratio_intake = 0.97 # subsonic design point
 M2 = 0.3  # Desired Mach at compressor inlet
 # Compressor parameters
-OPR = 9
+OPR_max = 10
+OPR_min = 7
+OPR = 8
 eta_comp_low = 0.87 # polytropic efficiency
 M3 = 0.25
 # Combustor parameters
@@ -29,12 +31,13 @@ M4 = 0.3
 eta_turb = 0.85 # isoentropic efficiency
 eta_mech = 0.99
 M5 = 0.4 # turbine discharge Mach
-# Mixer
-# turned off in design condition
+# Mixer turned off in design condition
 # Afterburner
 eta_afterburner = 0.998
 p_ratio_afterburner = 0.95
 T7_max = 2033
+T7_min = 1700
+T7 = 1700
 M7 = 0.25
 # Nozzle parameters
 p_ratio_nozzle = 0.98
@@ -46,8 +49,10 @@ fluid_df = pd.DataFrame({
     'station': pd.Series(dtype='str'),
     'T [K]': pd.Series(dtype='float64'),
     'P [Pa]': pd.Series(dtype='float64'),
+    'H [J/kg]': pd.Series(dtype='float64'),
     't [K]': pd.Series(dtype='float64'),
     'p [Pa]': pd.Series(dtype='float64'),
+    'h [J/kg]': pd.Series(dtype='float64'),
     'd [kg/m^3]': pd.Series(dtype='float64'),
     'M': pd.Series(dtype='float64'),
     'a [m/s]': pd.Series(dtype='float64'),
@@ -61,8 +66,10 @@ def add_fluid(station, result):
         'station': station,
         'T [K]': result.T,
         'P [Pa]': result.P,
-        't [K]': getattr(result, 't', None),
-        'p [Pa]': getattr(result, 'p', None),
+        'H [J/kg]': result.H,
+        't [K]': result.t,
+        'p [Pa]': result.p,
+        'h [J/kg]': result.h,
         'd [kg/m^3]': result.d,
         'M': result.M,
         'a [m/s]': result.a,
@@ -103,7 +110,7 @@ add_fluid('5', result_5)
 add_perf('Turbine', result_5)
 
 # Afterburner
-result_7 = stators_design.combustor(T7_max, result_5.P, k_gas, result_5.H, p_ratio_afterburner, LHV, eta_afterburner, M7)
+result_7 = stators_design.combustor(T7, result_5.P, k_gas, result_5.H, p_ratio_afterburner, LHV, eta_afterburner, M7)
 add_fluid('7', result_7)
 add_perf('Afterburner', result_7)
 
@@ -118,6 +125,8 @@ ST = (1 + f) * result_9.v - result_0.v + (result_9.p - p0) / (result_9.d * resul
 m_air = Thrust_request / ST
 mf_fuel = f * m_air
 TSFC = (f / ST) * 1000 * 3600 # g/(N*h)
+if TSFC > 175:
+    print('The TSFC is higher than 175 g/(N*h)')
 
 # Areas
 A2 = m_air / (result_2.d * result_2.v)
