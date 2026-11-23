@@ -9,7 +9,7 @@ k_gas = 1.33
 # Flight conditions
 # The design condition is takeoff condition
 p0 = 101325 # Ambient pressure
-t0 = 300
+t0 = 288.15
 M0 = 0.32
 # Intake parameters
 p_ratio_intake = 0.97 # subsonic design point
@@ -17,7 +17,7 @@ M2 = 0.3  # Desired Mach at compressor inlet
 # Compressor parameters
 OPR_max = 10
 OPR_min = 7
-OPR = 8
+OPR = 7.5
 eta_comp_low = 0.87 # polytropic efficiency
 M3 = 0.25
 # Combustor parameters
@@ -121,13 +121,13 @@ add_fluid('9', result_9)
 # we calculate mass flows from specific thrust
 f = result_4.f + result_7.f
 ST = (1 + f) * result_9.v - result_0.v + (result_9.p - p0) / (result_9.d * result_9.v)
-m_air = Thrust_request / ST
-mf_fuel = f * m_air
 TSFC = (f / ST) * 1000 * 3600 # g/(N*h)
 if TSFC > 175:
     print('The TSFC is higher than 175 g/(N*h)')
 
 # Areas
+m_air = Thrust_request / ST
+mf_fuel = f * m_air
 A2 = m_air / (result_2.d * result_2.v)
 A3 = m_air / (result_3.d * result_3.v)
 A4 = m_air / (result_4.d * result_4.v)
