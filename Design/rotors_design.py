@@ -3,7 +3,7 @@
 
 import ideal_gas
 from ideal_gas import R
-from results_dataclass import ThermoState
+from Design.results_dataclass_design import ThermoState
 
 
 def compressor(T_in, P_in, k, OPR, eta_comp, M_out):

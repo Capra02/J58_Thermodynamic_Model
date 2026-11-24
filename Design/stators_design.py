@@ -3,7 +3,7 @@
 
 import ideal_gas
 from ideal_gas import R
-from results_dataclass import FlowState, CombustionState
+from Design.results_dataclass_design import FlowState, CombustionState
 import math
 
 def free_stream(t, p, M, k):

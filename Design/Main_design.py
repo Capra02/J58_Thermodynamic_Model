@@ -1,6 +1,9 @@
+from xmlrpc.client import boolean
+
 import stators_design
 import rotors_design
 import pandas as pd
+import Thrust_requirement
 
 # Gas Data
 k_air = 1.4 # for dry air
@@ -11,6 +14,9 @@ k_gas = 1.33
 p0 = 101325 # Ambient pressure
 t0 = 288.15
 M0 = 0.32
+fuel_mass = 34019 # kg
+number_engines = 1
+pitch = 0
 # Intake parameters
 p_ratio_intake = 0.97 # subsonic design point
 M2 = 0.3  # Desired Mach at compressor inlet
@@ -41,7 +47,6 @@ M7 = 0.25
 # Nozzle parameters
 p_ratio_nozzle = 0.98
 
-Thrust_request = 70000  # N # TODO Calculate thrust requirement
 
 # DataFrames for properties and performance
 fluid_df = pd.DataFrame({
@@ -124,6 +129,10 @@ ST = (1 + f) * result_9.v - result_0.v + (result_9.p - p0) / (result_9.d * resul
 TSFC = (f / ST) * 1000 * 3600 # g/(N*h)
 if TSFC > 175:
     print('The TSFC is higher than 175 g/(N*h)')
+
+## Thrust Parameters TODO Calculate thrust requirement
+#Thrust_request = Thrust_requirement.thrust_requirement(M0,result_0.v,result_0.d,fuel_mass,number_engines) # N
+Thrust_request = 100000
 
 # Areas
 m_air = Thrust_request / ST
