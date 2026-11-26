@@ -1,9 +1,8 @@
-from xmlrpc.client import boolean
-
 import stators_design
 import rotors_design
+import math
 import pandas as pd
-import Thrust_requirement
+import thrust_calculation_takeoff
 
 # Gas Data
 k_air = 1.4 # for dry air
@@ -16,7 +15,6 @@ t0 = 288.15
 M0 = 0.32
 fuel_mass = 34019 # kg
 number_engines = 1
-pitch = 0
 # Intake parameters
 p_ratio_intake = 0.97 # subsonic design point
 M2 = 0.3  # Desired Mach at compressor inlet
@@ -104,7 +102,8 @@ add_fluid('3', result_3)
 add_perf('Compressor', result_3)
 
 # Combustor
-result_4 = stators_design.combustor(T4_max, result_3.P, k_gas, result_3.H, p_ratio_combustor, LHV, eta_comb, M4)
+result_4 = stators_design.combustor(T4_max, result_3.P, k_gas, result_3.H,
+                                    p_ratio_combustor, LHV, eta_comb, M4)
 add_fluid('4', result_4)
 add_perf('Combustor', result_4)
 
@@ -114,7 +113,8 @@ add_fluid('5', result_5)
 add_perf('Turbine', result_5)
 
 # Afterburner
-result_7 = stators_design.combustor(T7, result_5.P, k_gas, result_5.H, p_ratio_afterburner, LHV, eta_afterburner, M7)
+result_7 = stators_design.combustor(T7, result_5.P, k_gas, result_5.H, p_ratio_afterburner,
+                                    LHV, eta_afterburner, M7)
 add_fluid('7', result_7)
 add_perf('Afterburner', result_7)
 
@@ -130,9 +130,9 @@ TSFC = (f / ST) * 1000 * 3600 # g/(N*h)
 if TSFC > 175:
     print('The TSFC is higher than 175 g/(N*h)')
 
-## Thrust Parameters TODO Calculate thrust requirement
-#Thrust_request = Thrust_requirement.thrust_requirement(M0,result_0.v,result_0.d,fuel_mass,number_engines) # N
-Thrust_request = 100000
+## Thrust Parameters
+Thrust_request, angle_of_attack = (
+    thrust_calculation_takeoff.thrust_requirement(M0, result_0.v, result_0.d, fuel_mass, number_engines))
 
 # Areas
 m_air = Thrust_request / ST

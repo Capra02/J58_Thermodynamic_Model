@@ -1,0 +1,76 @@
+import math
+import numpy as np
+
+def lift_coefficient(angle_of_attack_deg):
+    """Lift coefficient as a function of angle of attack in degrees."""
+    c_l = 0.07327586206896551 * angle_of_attack_deg
+    return c_l
+
+def thrust_requirement(Mach_number, velocity, density, fuel_mass, n_engines):
+    """
+    Calculate the thrust requirement and the angle of attack at liftoff.
+
+    The vertical equation is solved for AoA by bisection; thrust follows from
+    the horizontal equation.
+
+    Returns:
+        thrust_per_engine [N], angle_of_attack [deg]
+    """
+    WFI = math.radians(1.2)          # wing incidence angle [rad]
+
+    empty_mass = 27215.5422          # kg
+    total_mass = empty_mass + fuel_mass
+    W = total_mass * 9.81            # weight [N]
+
+    wing_surface = 149.1093792       # m^2
+    q = 0.5 * density * velocity**2  # dynamic pressure [Pa]
+    l_d = 11.5
+
+    def forces(AoA_rad):
+        """Return L, D, theta for a given AoA [rad]."""
+        L = q * wing_surface * lift_coefficient(math.degrees(AoA_rad))
+        D = L / l_d
+        theta = AoA_rad + WFI  # pitch angle [rad]
+        return L, D, theta
+
+    def vertical_residual(AoA_rad):
+        """
+        Residual of the vertical equilibrium (should be 0 at N=0):
+
+        Calculated by dividing the force balance in the y direction and the x direction.
+        """
+        L, D, theta = forces(AoA_rad)
+        return (D * math.tan(theta)
+                + L - W)
+
+    # Bisection search for AoA in [0, 30] degrees
+    AoA_low = math.radians(0.0)
+    AoA_high = math.radians(30.0)
+    f_low = vertical_residual(AoA_low)
+    f_high = vertical_residual(AoA_high)
+
+    if f_low * f_high > 0:
+        raise ValueError(
+            "Cannot find AoA in [0, 30] deg: vertical residual does not change sign "
+            f"(f(0)={f_low:.1f} N, f(30)={f_high:.1f} N). "
+            "Check speed, weight, or L/D."
+        )
+
+    AoA = AoA_low
+    for _ in range(100):
+        AoA = 0.5 * (AoA_low + AoA_high)
+        f_mid = vertical_residual(AoA)
+        if abs(f_mid) < 1.0:   # 1 N tolerance
+            break
+        if f_low * f_mid < 0:
+            AoA_high = AoA
+            f_high = f_mid
+        else:
+            AoA_low = AoA
+            f_low = f_mid
+
+    L, D, theta = forces(AoA)
+    T_total = D / math.cos(theta)
+    thrust_per_engine = T_total / n_engines
+
+    return thrust_per_engine, math.degrees(AoA)
