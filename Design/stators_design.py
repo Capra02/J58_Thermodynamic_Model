@@ -1,6 +1,3 @@
-#import sys, os
-#sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import ideal_gas
 from ideal_gas import R
 from Design.results_dataclass_design import FlowState, CombustionState
@@ -34,19 +31,19 @@ def intake(T_in, P_in, k, p_ratio, M_out):
     return FlowState(T_out, P_out, H_out, t_out, p_out, h_out, d_out, M_out, a_out, v_out)
 
 
-def nozzle(T_in, P_in, k, p_ratio, p_amb):
-    """Convergent nozzle station"""
+def nozzle(T_in, P_in, k, efficiency, p_amb):
+    """Nozzle station, adiabatic with nozzle efficiency."""
     cp = ideal_gas.specific_heat_capacity(k)
-    P_out = P_in * p_ratio
-    T_out = T_in
-    H_out = cp * T_out
     # perfectly expanded nozzle
     p_out = p_amb
-    M_out = math.sqrt( 2/(k-1) * ( (P_out/p_out)**((k-1)/k) -1) )
-    t_out = ideal_gas.static_temperature_from_mach(T_out, M_out, k)
-    h_out = cp * t_out
+    v_out = math.sqrt(efficiency * 2 * cp * T_in * (1 - (p_out / P_in) ** ((k-1)/k))) # de Saint Venant Wantzel
+    T_out = T_in
+    t_out = T_out - v_out ** 2 / (2 * cp)
     a_out = ideal_gas.sound_speed(t_out, k)
-    v_out = M_out * a_out
+    M_out = v_out / a_out
+    P_out = ideal_gas.total_pressure_from_mach(p_out, M_out, k)
+    H_out = cp * T_out
+    h_out = cp * t_out
     d_out = p_out / (R * t_out)
     return FlowState(T_out, P_out, H_out, t_out, p_out, h_out, d_out, M_out, a_out, v_out)
 
