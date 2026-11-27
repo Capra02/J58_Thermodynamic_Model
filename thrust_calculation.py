@@ -1,12 +1,6 @@
 import math
-import numpy as np
 
-def lift_coefficient(angle_of_attack_deg):
-    """Lift coefficient as a function of angle of attack in degrees."""
-    c_l = 0.07327586206896551 * angle_of_attack_deg
-    return c_l
-
-def thrust_requirement(Mach_number, velocity, density, fuel_mass, n_engines):
+def thrust_requirement(mach_number, climb_angle_deg, velocity, density, fuel_mass, n_engines):
     """
     Calculate the thrust requirement and the angle of attack at liftoff.
 
@@ -17,6 +11,7 @@ def thrust_requirement(Mach_number, velocity, density, fuel_mass, n_engines):
         thrust_per_engine [N], angle_of_attack [deg]
     """
     WFI = math.radians(1.2)          # wing incidence angle [rad]
+    gamma = math.radians(climb_angle_deg)
 
     empty_mass = 27215.5422          # kg
     total_mass = empty_mass + fuel_mass
@@ -24,14 +19,27 @@ def thrust_requirement(Mach_number, velocity, density, fuel_mass, n_engines):
 
     wing_surface = 149.1093792       # m^2
     q = 0.5 * density * velocity**2  # dynamic pressure [Pa]
-    l_d = 11.5
+
+    def lift_coefficient(angle_of_attack_deg):
+        """Lift coefficient as a function of angle of attack in degrees."""
+        c_l = 0.07327586206896551 * angle_of_attack_deg
+        return c_l
+
+    def max_efficiency(mach):
+        """Approximated from graph"""
+        if mach < 1:
+            efficiency = 11.5
+        else:
+            efficiency = 6.5
+        return efficiency
 
     def forces(AoA_rad):
         """Return L, D, theta for a given AoA [rad]."""
-        L = q * wing_surface * lift_coefficient(math.degrees(AoA_rad))
-        D = L / l_d
-        theta = AoA_rad + WFI  # pitch angle [rad]
-        return L, D, theta
+        lift = q * wing_surface * lift_coefficient(math.degrees(AoA_rad))
+        efficiency = max_efficiency(mach_number)
+        drag = lift / efficiency
+        pitch = gamma + AoA_rad + WFI  # pitch angle [rad]
+        return lift, drag, pitch
 
     def vertical_residual(AoA_rad):
         """
@@ -40,8 +48,8 @@ def thrust_requirement(Mach_number, velocity, density, fuel_mass, n_engines):
         Calculated by dividing the force balance in the y direction and the x direction.
         """
         L, D, theta = forces(AoA_rad)
-        return (D * math.tan(theta)
-                + L - W)
+        return ( (D * math.cos(gamma) + L * math.sin(gamma) ) * math.tan(theta)
+                 - ( W + D * math.sin(gamma) - L * math.cos(gamma) ) )
 
     # Bisection search for AoA in [0, 30] degrees
     AoA_low = math.radians(0.0)
@@ -70,7 +78,7 @@ def thrust_requirement(Mach_number, velocity, density, fuel_mass, n_engines):
             f_low = f_mid
 
     L, D, theta = forces(AoA)
-    T_total = D / math.cos(theta)
+    T_total = ( D * math.cos(gamma) + L * math.sin(gamma) ) / math.cos(theta)
     thrust_per_engine = T_total / n_engines
 
     return thrust_per_engine, math.degrees(AoA)

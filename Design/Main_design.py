@@ -1,8 +1,7 @@
 import stators_design
 import rotors_design
-import math
 import pandas as pd
-import thrust_calculation_takeoff
+import thrust_calculation
 
 # Gas Data
 k_air = 1.4 # for dry air
@@ -131,8 +130,9 @@ if TSFC > 175:
     print('The TSFC is higher than 175 g/(N*h)')
 
 ## Thrust Parameters
+climb_angle = 0
 Thrust_request, angle_of_attack = (
-    thrust_calculation_takeoff.thrust_requirement(M0, result_0.v, result_0.d, fuel_mass, number_engines))
+    thrust_calculation.thrust_requirement(M0, climb_angle, result_0.v, result_0.d, fuel_mass, number_engines))
 
 # Areas
 m_air = Thrust_request / ST
