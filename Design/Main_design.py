@@ -154,12 +154,14 @@ add_perf('Afterburner', result_7)
 add_fluid('9', result_9)
 if TSFC > 175:
     print('The TSFC is higher than 175 g/(N*h)')
+print(f'The Specific Thrust is {ST:.2f} N*s/kg')
 
 # %% Geometry definition
 ## Thrust Parameters
 climb_angle = 0  # degrees
 Thrust_request, angle_of_attack = (
     thrust_calculation.thrust_requirement(M0, climb_angle, result_0.v, result_0.d, fuel_mass, number_engines))
+print(f'The required thrust is {Thrust_request:.2f} N')
 
 # Areas
 m_air = Thrust_request / ST

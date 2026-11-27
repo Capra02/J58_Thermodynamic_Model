@@ -37,7 +37,7 @@ PR = 1 + s_pr * (PR_map - 1). The flow scale factor also absorbs the map's own
 flow units, so the design corrected flow can be expressed in any units.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -63,7 +63,7 @@ def _parse_section(name: str, tokens: list) -> MapSection:
     """Parse the token stream of one map section into a MapSection."""
     head = float(tokens[0])
     s_decl = int(head)
-    b_decl = int(round((head - s_decl) * 1000))
+    b_decl = round((head - s_decl) * 1000)
     n = len(tokens) - 1
     size = None
     for s in (s_decl, s_decl - 1):
@@ -173,7 +173,7 @@ class CompressorMap:
         sec = self.sections["Surge Line"]
         return sec.betas.copy(), sec.values[0].copy()
 
-    def speed_lines(self) -> tuple:
+    def speed_lines(self) -> Iterator[tuple]:
         """Yield (n, mass flow, pressure ratio, efficiency) arrays for each speed line."""
         mf = self.sections["Mass Flow"]
         pr = self.sections["Pressure Ratio"]
@@ -262,7 +262,7 @@ class TurbineMap:
         pr_min, pr_max = self.pressure_ratio_limits(n)
         return pr_min + beta * (pr_max - pr_min)
 
-    def speed_lines(self) -> tuple:
+    def speed_lines(self) -> Iterator[tuple]:
         """Yield (n, pressure ratio, mass flow, efficiency) arrays for each speed line."""
         mf = self.sections["Mass Flow"]
         et = self.sections["Efficiency"]
@@ -297,14 +297,14 @@ class ScaledTurbineMap:
         return w_corrected / self.flow_scale
 
 
-def load_compressor_map(path: str | Path = None) -> CompressorMap:
+def load_compressor_map(path: str | Path | None = None) -> CompressorMap:
     """Load the compressor map, by default from CompressorMap.txt next to this file."""
     path = Path(path) if path is not None else MAP_DIR / "CompressorMap.txt"
     title, sections = _read_sections(path)
     return CompressorMap(sections, title)
 
 
-def load_turbine_map(path: str | Path = None) -> TurbineMap:
+def load_turbine_map(path: str | Path | None = None) -> TurbineMap:
     """Load the turbine map, by default from TurbineMap.txt next to this file."""
     path = Path(path) if path is not None else MAP_DIR / "TurbineMap.txt"
     title, sections = _read_sections(path)

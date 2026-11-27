@@ -77,8 +77,6 @@ def free_stream(t, p, M, k):
     """Free stream station, from static temperature, static pressure and mach number"""
     T = ideal_gas.total_temperature_from_mach(t, M, k)
     P = ideal_gas.total_pressure_from_mach(p, M, k)
-    t = t
-    p = p
     d = p / (R * t)
     a = ideal_gas.sound_speed(t, k)
     v = a * M

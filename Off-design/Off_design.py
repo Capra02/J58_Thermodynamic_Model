@@ -22,7 +22,7 @@ a0 = free_stream_result.a
 v0 = free_stream_result.v
 
 Thrust_request, angle_of_attack = (
-    thrust_calculation.thrust_requirement(M0, climb_angle, result_0.v, result_0.d, fuel_mass, number_engines))
+    thrust_calculation.thrust_requirement(M0, climb_angle, free_stream_result.v, free_stream_result.d, fuel_mass, number_engines))
 
 
 
