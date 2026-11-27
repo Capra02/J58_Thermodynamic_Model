@@ -1,5 +1,6 @@
 import math
 
+
 def thrust_requirement(mach_number, climb_angle_deg, velocity, density, fuel_mass, n_engines):
     """
     Calculate the thrust requirement and the angle of attack at liftoff.

@@ -1,6 +1,7 @@
+from dataclasses import dataclass
+
 import ideal_gas
 from ideal_gas import R
-from dataclasses import dataclass
 
 
 @dataclass

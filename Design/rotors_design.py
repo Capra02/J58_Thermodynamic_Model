@@ -2,8 +2,8 @@
 #sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import ideal_gas
-from ideal_gas import R
 from Design.results_dataclass_design import ThermoState
+from ideal_gas import R
 
 
 def compressor(T_in, P_in, k, OPR, eta_comp, M_out):
@@ -22,16 +22,16 @@ def compressor(T_in, P_in, k, OPR, eta_comp, M_out):
     d_out = p_out / (R * t_out)
     a_out = ideal_gas.sound_speed(t_out, k)
     v_out = a_out * M_out
-    return ThermoState(T_out, P_out, H_out, t_out, p_out, h_out, d_out, M_out, a_out, v_out, dH)
+    return ThermoState(T_out, P_out, H_out, t_out, p_out, h_out, d_out, M_out, a_out, v_out, dH, eta_is)
 
 
-def turbine(T_in, P_in, k, dH_in, eta_mech, eta_turb, M_out):
+def turbine(T_in, P_in, k, dH_in, eta_mech, eta_is, M_out):
     """Turbine station"""
     cp = ideal_gas.specific_heat_capacity(k)
     dH = dH_in / eta_mech
     T_out = T_in - dH / cp
     H_out = cp * T_out
-    T_out_is = (T_out - T_in) / eta_turb + T_in
+    T_out_is = (T_out - T_in) / eta_is + T_in
     TR_is = T_out_is / T_in
     PR = TR_is ** (k / (k - 1))
     P_out = PR * P_in
@@ -41,4 +41,4 @@ def turbine(T_in, P_in, k, dH_in, eta_mech, eta_turb, M_out):
     a_out = ideal_gas.sound_speed(t_out, k)
     v_out = a_out * M_out
     d_out = p_out / (R * t_out)
-    return ThermoState(T_out, P_out, H_out, t_out, p_out, h_out, d_out, M_out, a_out, v_out, dH)
+    return ThermoState(T_out, P_out, H_out, t_out, p_out, h_out, d_out, M_out, a_out, v_out, dH, eta_is)

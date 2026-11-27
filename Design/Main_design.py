@@ -1,12 +1,13 @@
+# %% Imports and inputs
 from pathlib import Path
 
 import numpy as np
-import stators_design
-import rotors_design
 import pandas as pd
-import thrust_calculation
 
-# Gas Data
+import thrust_calculation
+from Design import rotors_design, stators_design
+
+# Gas  Data
 k_air = 1.4 # for dry air
 k_gas = 1.33 # for combustion products
 
@@ -46,7 +47,7 @@ M7 = 0.25
 # Nozzle parameters
 nozzle_efficiency = 0.97 # isoentropic
 
-# DataFrames for properties and performance
+# %% DataFrames for properties and performance
 fluid_df = pd.DataFrame({
     'station': pd.Series(dtype='str'),
     'T [K]': pd.Series(dtype='float64'),
@@ -60,7 +61,7 @@ fluid_df = pd.DataFrame({
     'a [m/s]': pd.Series(dtype='float64'),
     'v [m/s]': pd.Series(dtype='float64')
 })
-perf_df = pd.DataFrame(columns=['station', 'dH', 'f'])
+perf_df = pd.DataFrame(columns=['station', 'Enthalpic jump', 'Isoentropic efficiency', 'f'])
 
 def add_fluid(station, result):
     global fluid_df
@@ -82,11 +83,14 @@ def add_fluid(station, result):
 def add_perf(station, result):
     row = {'station': station}
     if hasattr(result, 'dH'):
-        row['dH'] = result.dH
+        row['Enthalpic jump'] = result.dH
+    if hasattr(result,'eta_is'):
+        row['Isoentropic efficiency'] = result.eta_is
     if hasattr(result, 'f'):
         row['f'] = result.f
     perf_df.loc[len(perf_df)] = row
 
+# %% Cycle function
 def run_cycle(OPR, T7):
     """Design-point cycle for a given OPR and afterburner exit temperature T7 [K]."""
     # Free stream ###############################
@@ -112,7 +116,7 @@ def run_cycle(OPR, T7):
     return {'0': result_0, '2': result_2, '3': result_3, '4': result_4, '5': result_5,
             '7': result_7, '9': result_9, 'f': f, 'ST': ST, 'TSFC': TSFC}
 
-
+# %% Performance and cycle search
 # Minimize TSFC over the OPR and T7 ranges with a grid search
 OPR_grid = np.linspace(OPR_min, OPR_max, 31) # 0.1 step
 T7_grid = np.linspace(T7_min, T7_max, 34) # ~10 K step
@@ -151,6 +155,7 @@ add_fluid('9', result_9)
 if TSFC > 175:
     print('The TSFC is higher than 175 g/(N*h)')
 
+# %% Geometry definition
 ## Thrust Parameters
 climb_angle = 0  # degrees
 Thrust_request, angle_of_attack = (

@@ -1,6 +1,5 @@
-import ideal_gas
-from Design import rotors_design, stators_design
 import thrust_calculation
+from Design import stators_design
 
 # Gas Data
 k_air = 1.4 # for dry air
@@ -22,7 +21,6 @@ P0 = free_stream_result.P
 a0 = free_stream_result.a
 v0 = free_stream_result.v
 
-#
 Thrust_request, angle_of_attack = (
     thrust_calculation.thrust_requirement(M0, climb_angle, result_0.v, result_0.d, fuel_mass, number_engines))
 

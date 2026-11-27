@@ -20,6 +20,7 @@ class FlowState:
 class ThermoState(FlowState):
     """Properties of rotating machines"""
     dH: float     # Enthalpy change [J/kg]
+    eta_is: float # Isoentropic efficiency
 
 
 @dataclass

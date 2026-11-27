@@ -152,7 +152,7 @@ class CompressorMap:
         return _solve_beta(self.pressure_ratio, n, pr)
 
     def scaled(self, design_flow: float, design_pr: float, design_eta: float,
-               beta: float = 0.6, n: float = 1.0) -> "ScaledCompressorMap":
+               beta: float = 0.6, n: float = 1.0) -> ScaledCompressorMap:
         """Scale the map so that (n, beta) reproduces the engine design point.
 
         design_flow: design corrected mass flow (any units, they set the map flow units)
@@ -232,7 +232,7 @@ class TurbineMap:
         return _solve_beta(self.pressure_ratio, n, pr)
 
     def scaled(self, design_flow: float, design_pr: float, design_eta: float,
-               beta: float = 0.5, n: float = 1.0) -> "ScaledTurbineMap":
+               beta: float = 0.5, n: float = 1.0) -> ScaledTurbineMap:
         """Scale the map so that (n, beta) reproduces the engine design point.
 
         design_flow: design corrected flow parameter (any units, they set the map flow units)

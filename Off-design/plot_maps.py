@@ -18,7 +18,6 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import matplotlib.tri as mtri
 import numpy as np
-
 from maps_off_design import load_compressor_map, load_turbine_map
 
 OUT_DIR = Path(__file__).resolve().parent

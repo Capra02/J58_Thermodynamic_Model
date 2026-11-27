@@ -1,7 +1,9 @@
-import ideal_gas
-from ideal_gas import R
-from Design.results_dataclass_design import FlowState, CombustionState
 import math
+
+import ideal_gas
+from Design.results_dataclass_design import CombustionState, FlowState
+from ideal_gas import R
+
 
 def free_stream(t, p, M, k):
     """Free stream station, from static temperature, static pressure and mach number"""
