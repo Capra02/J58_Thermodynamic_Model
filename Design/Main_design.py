@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import stators_design
 import rotors_design
@@ -168,3 +170,8 @@ areas = pd.DataFrame({
     'station': ['2', '3', '4', '5', '7', '9'],
     'Area [m^2]': [A2, A3, A4, A5, A7, A9]
 })
+
+# Export areas to CSV in the project root for the off-design analysis
+areas_csv = Path(__file__).resolve().parent.parent / 'design_areas.csv'
+areas.to_csv(areas_csv, index=False)
+print(f'Areas exported to {areas_csv}')
