@@ -6,6 +6,7 @@ import pandas as pd
 
 import thrust_calculation
 from Design import rotors_design, stators_design
+from ideal_gas import R, corrected_flow
 
 # Gas  Data
 k_air = 1.4 # for dry air
@@ -18,34 +19,34 @@ t0 = 288.15
 M0 = 0.32
 fuel_mass = 34019 # kg
 number_engines = 1
-# Intake parameters
-p_ratio_intake = 0.97 # subsonic design point
-M2 = 0.3  # Desired Mach at compressor inlet
-# Compressor parameters
+
+# Mach numbers
+M2 = 0.3  # Compressor inlet
+M3 = 0.25 # Compressor exit
+M4 = 0.3 # Turbine inlet
+M5 = 0.4 # Turbine outlet
+M7 = 0.25 # Afterburner inlet and outlet
+
+# Efficiencies
+p_ratio_intake = 0.97 # Intake efficiency
+eta_comp = 0.87 # Compressor polytropic efficiency
+p_ratio_combustor = 0.95 # pressure losses inside the combustor
+eta_combustor = 0.97 # non-perfect combustion
+eta_turb = 0.87 # Turbine isoentropic efficiency
+eta_mech = 0.99 # Turbine mechanical efficiency
+eta_afterburner = 0.95 # non-perfect combustion
+p_ratio_afterburner = 0.95 # pressure losses inside the afterburner
+nozzle_efficiency = 0.97 # isoentropic
+
+# Compressor OPR Range
 OPR_max = 10
 OPR_min = 7
-eta_comp = 0.87 # polytropic efficiency
-M3 = 0.25
-# Combustor parameters
-T4_max = 1366.5 #K
+# Combustors
 LHV = 43.5e6 # J/kg
-p_ratio_combustor = 0.95 # pressure losses
-eta_comb = 0.97 # non-perfect combustion
+T4_max = 1366.5 #K
 T4 = T4_max
-M4 = 0.3
-# Turbine parameters
-eta_turb = 0.85 # isoentropic efficiency
-eta_mech = 0.99 # mechanical efficiency
-M5 = 0.4 # turbine discharge Mach
-# Mixer turned off in design condition, no bypass
-# Afterburner
-eta_afterburner = 0.9
-p_ratio_afterburner = 0.95
 T7_max = 2033
 T7_min = 1700
-M7 = 0.25
-# Nozzle parameters
-nozzle_efficiency = 0.97 # isoentropic
 
 # %% DataFrames for properties and performance
 fluid_df = pd.DataFrame({
@@ -101,7 +102,7 @@ def run_cycle(OPR, T7):
     result_3 = rotors_design.compressor(result_2.T, result_2.P, k_air, OPR, eta_comp, M3)
     # Combustor
     result_4 = stators_design.combustor(T4, result_3.P, k_gas, result_3.H,
-                                        p_ratio_combustor, LHV, eta_comb, M4)
+                                        p_ratio_combustor, LHV, eta_combustor, M4)
     # Turbine ##############
     result_5 = rotors_design.turbine(result_4.T, result_4.P, k_gas, result_3.dH, eta_mech, eta_turb, M5)
     # Afterburner
@@ -111,7 +112,7 @@ def run_cycle(OPR, T7):
     result_9 = stators_design.nozzle(result_7.T, result_7.P, k_gas, nozzle_efficiency, p0)
     # Performance ##################
     f = result_4.f + result_7.f
-    ST = (1 + f) * result_9.v - result_0.v + (result_9.p - p0) / (result_9.d * result_9.v) # Specific Thrust
+    ST = (1 + f) * result_9.v - result_0.v + R * result_9.T * (1 + f) / result_9.v * (1 - p0/result_9.p) # Specific Thrust
     TSFC = (f / ST) * 1000 * 3600 # g/(N*h) Thrust Specific Fuel Consumption
     return {'0': result_0, '2': result_2, '3': result_3, '4': result_4, '5': result_5,
             '7': result_7, '9': result_9, 'f': f, 'ST': ST, 'TSFC': TSFC}
@@ -158,9 +159,11 @@ print(f'The Specific Thrust is {ST:.2f} N*s/kg')
 
 # %% Geometry definition
 ## Thrust Parameters
-climb_angle = 0  # degrees
-Thrust_request, angle_of_attack = (
-    thrust_calculation.thrust_requirement(M0, climb_angle, result_0.v, result_0.d, fuel_mass, number_engines))
+climb_angle = 0  # degrees (take-off: flight path horizontal, AoC = 0)
+GE = True
+req = thrust_calculation.thrust_requirement(M0, GE,climb_angle,
+                                            result_0.v, result_0.d, fuel_mass, number_engines)
+Thrust_request = req.thrust_per_engine
 print(f'The required thrust is {Thrust_request:.2f} N')
 
 # Areas
@@ -182,3 +185,73 @@ areas = pd.DataFrame({
 areas_csv = Path(__file__).resolve().parent.parent / 'design_areas.csv'
 areas.to_csv(areas_csv, index=False)
 print(f'Areas exported to {areas_csv}')
+
+# Export the design-point data needed by the off-design analysis to scale the
+# compressor and turbine maps (design_point.csv in the project root, next to
+# design_areas.csv): the off-design reads this file instead of re-running the
+# design cycle. wc2_design/wc4_design are the design corrected flows at the
+# compressor inlet (station 2) and turbine inlet (station 4, with fuel);
+# OPR/eta_c and PR_t/eta_t are the design pressure ratios and isentropic
+# efficiencies of compressor and turbine. M2, m_air, T2, T4 are the other
+# design references the off-design reads.
+design_point = pd.DataFrame({
+    'parameter': ['m_air', 'wc2_design', 'OPR', 'eta_c',
+                 'wc4_design', 'PR_t', 'eta_t'],
+    'value': [
+        m_air,                                     # kg/s
+        corrected_flow(m_air, result_2.T, result_2.P),          # compressor map design flow
+        OPR, result_3.eta_is,                      # compressor map design PR and eta
+        corrected_flow(m_air * (1 + result_4.f), result_4.T, result_4.P),  # turbine map design flow
+        result_4.P / result_5.P, result_5.eta_is,  # turbine map design PR and eta
+    ],
+})
+design_point_csv = Path(__file__).resolve().parent.parent / 'design_point.csv'
+design_point.to_csv(design_point_csv, index=False)
+print(f'Design point data exported to {design_point_csv}')
+
+# %% Output tables required by the specs: (A) cycle data, (B) performance, (C) aircraft data
+# Table A: add mass flow and area per station (A0 = capture streamtube area)
+fluid_df['m_dot [kg/s]'] = [
+    m_air,                                   # 0
+    m_air,                                   # 2
+    m_air,                                   # 3
+    m_air * (1 + result_4.f),                # 4
+    m_air * (1 + result_4.f),                # 5
+    m_air * (1 + f),                         # 7
+    m_air * (1 + f),                         # 9
+]
+fluid_df['A [m^2]'] = [
+    m_air / (result_0.d * result_0.v),       # 0 capture area
+    A2, A3, A4, A5, A7, A9,
+]
+print('\nTable A - cycle data, design point (take-off):')
+print(fluid_df.to_string(index=False, float_format=lambda v: f'{v:.4g}'))
+
+# Table B: component performance + overall engine figures
+print('\nTable B - performance, design point (take-off):')
+print(perf_df.to_string(index=False, float_format=lambda v: f'{v:.4g}'))
+perf_summary = pd.DataFrame([{
+    'required thrust [N]': Thrust_request,
+    'thrust produced [N]': m_air * ST,
+    'm_air [kg/s]': m_air,
+    'm_fuel [kg/s]': mf_fuel,
+    'f': f,
+    'ST [N s/kg]': ST,
+    'TSFC [g/(N h)]': TSFC,
+}])
+print(perf_summary.to_string(index=False, float_format=lambda v: f'{v:.4g}'))
+
+# Table C: aircraft data assumed/determined
+aircraft_df = pd.DataFrame([{
+    'Mach': M0,
+    'altitude [m]': 0.0,
+    'fuel mass [kg]': fuel_mass,
+    'engines': number_engines,
+    'AoA [deg]': req.angle_of_attack,
+    'AoC [deg]': req.angle_of_climb,
+    'L/D': req.L_over_D,
+    'CL': req.lift_coefficient,
+    'required thrust/engine [N]': req.thrust_per_engine,
+}])
+print('\nTable C - aircraft data, take-off design:')
+print(aircraft_df.to_string(index=False, float_format=lambda v: f'{v:.4g}'))

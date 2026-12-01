@@ -1,6 +1,3 @@
-#import sys, os
-#sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import ideal_gas
 from Design.results_dataclass_design import ThermoState
 from ideal_gas import R

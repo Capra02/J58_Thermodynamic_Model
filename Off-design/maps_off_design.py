@@ -13,9 +13,11 @@ Map coordinates are corrected (referenced) quantities:
     corrected speed  Nc = N / sqrt(T_total / T_ref)
     corrected flow   wc = m_dot * sqrt(T_total / T_ref) / (P_total / P_ref)
 
-with T_ref = 288.15 K and P_ref = 101325 Pa (standard day). The flow values
-stored in the map are in the map's own reference units, so the caller has to
-scale the physical corrected flow to those units before the lookup.
+with T_ref = 288.15 K and P_ref = 101325 Pa (standard day, defined once in
+ideal_gas.py as T_REF/P_REF together with corrected_speed/corrected_flow).
+The flow values stored in the map are in the map's own reference units, so the
+caller has to scale the physical corrected flow to those units before the
+lookup.
 
 Compressor map: pick Nc and beta -> read corrected flow, pressure ratio and
 efficiency. Beta parametrizes each speed line from the choke side (beta = 0,
@@ -37,6 +39,7 @@ PR = 1 + s_pr * (PR_map - 1). The flow scale factor also absorbs the map's own
 flow units, so the design corrected flow can be expressed in any units.
 """
 
+import sys
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -44,9 +47,28 @@ from pathlib import Path
 import numpy as np
 
 MAP_DIR = Path(__file__).resolve().parent
+ROOT = MAP_DIR.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))  # project root, where ideal_gas.py lives
 
-T_REF = 288.15  # K, standard-day reference temperature
-P_REF = 101325.0  # Pa, standard-day reference pressure
+# The corrected quantities have a single definition in ideal_gas.py (shared
+# with the design cycle); they are re-exported here for the off-design scripts
+from ideal_gas import P_REF, T_REF, corrected_flow, corrected_speed
+
+__all__ = [
+    "MAP_DIR",
+    "P_REF",
+    "T_REF",
+    "CompressorMap",
+    "MapSection",
+    "ScaledCompressorMap",
+    "ScaledTurbineMap",
+    "TurbineMap",
+    "corrected_flow",
+    "corrected_speed",
+    "load_compressor_map",
+    "load_turbine_map",
+]
 
 
 @dataclass
@@ -309,22 +331,6 @@ def load_turbine_map(path: str | Path | None = None) -> TurbineMap:
     path = Path(path) if path is not None else MAP_DIR / "TurbineMap.txt"
     title, sections = _read_sections(path)
     return TurbineMap(sections, title)
-
-
-def corrected_speed(n_physical: float, t_total: float, t_ref: float = T_REF) -> float:
-    """Physical shaft speed referred to the map reference temperature."""
-    return n_physical / np.sqrt(t_total / t_ref)
-
-
-def corrected_flow(
-    m_dot: float,
-    t_total: float,
-    p_total: float,
-    p_ref: float = P_REF,
-    t_ref: float = T_REF,
-) -> float:
-    """Physical mass flow referred to the map reference conditions (map flow units)."""
-    return m_dot * np.sqrt(t_total / t_ref) / (p_total / p_ref)
 
 
 if __name__ == "__main__":
