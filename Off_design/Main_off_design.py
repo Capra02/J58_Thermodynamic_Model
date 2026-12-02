@@ -1,4 +1,4 @@
-"""Off-design analysis of the J58 thermodynamic model, climb condition.
+"""Off_design analysis of the J58 thermodynamic model, climb condition.
 
 Same structure as Design/Main_design.py, but the engine geometry is fixed.
 The off-design does NOT re-run the design cycle: it reads the files exported
@@ -6,7 +6,7 @@ by the design run in the project root -- design_areas.csv (station areas) and
 design_point.csv (design-point data used to scale the maps: design corrected
 flows, pressure ratios and efficiencies of compressor and turbine, plus M2,
 m_air, T2, T4). The compressor/turbine pressure ratios and efficiencies at
-off-design come from the imported maps (maps_off_design.py), scaled to
+off-design come from the imported maps (import_maps_off_design.py), scaled to
 reproduce the design point exactly.
 
 Flight condition: CLIMB block of Flight-conditions.txt (Mach, altitude, fuel
@@ -24,7 +24,7 @@ Conds. 3 and 5 are found by scanning the throttle (T4) with the afterburner OFF
 minimum-consumption points). For each condition the script prints the tables
 required by the specs: (A) cycle data, (B) performance, (C) aircraft data.
 
-Off-design matching (fixed geometry, single spool):
+Off_design matching (fixed geometry, single spool):
   - the air mass flow is set by the fixed compressor inlet area A2 (constant)
     at the design inlet Mach M2:  m_air = rho2 * v2 * A2
   - the unknown is the corrected compressor speed Nc; for each Nc the
@@ -39,7 +39,7 @@ Off-design matching (fixed geometry, single spool):
 
 Run from the project root:
 
-    python Off-design/Main_off_design.py
+    python Off_design/Main_off_design.py
 """
 
 import math
@@ -51,16 +51,16 @@ import pandas as pd
 
 ROOT = Path(__name__).resolve().parent
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "Off-design"))
+sys.path.insert(0, str(ROOT / "Off_design"))
 
-from maps_off_design import corrected_flow, load_compressor_map, load_turbine_map
+from import_maps_off_design import corrected_flow, load_compressor_map, load_turbine_map
 
 import ideal_gas
 import thrust_calculation
-from Design.results_dataclass_design import (
+from ideal_gas import R
+from Off_design.off_design_dataclasses import (
     FlowState,  # This dataclass is valid in off-design as well
 )
-from ideal_gas import R
 
 # %% Gas data
 k_air = 1.4  # dry air
@@ -76,11 +76,12 @@ fuel_mass = 15377 # kg
 number_engines = 2
 climb_angle = 4.0  # degrees, assumed
 afterburner = True
+# TODO inserisci variabile libera di ricerca che definisce la manetta del pilota, parametrizzare f ed f_ab in funzione della manetta?
 
 # %% Standard atmosphere (ISA)
 def isa(h):
     """Static temperature [K] and pressure [Pa] at altitude h [m]."""
-    g, R_air, L = 9.80665, 287.05, 0.0065
+    g, R_air, L = 9.80665, R, 0.0065
     t11 = 288.15 - L * 11000
     p11 = 101325 * (t11 / 288.15) ** (g / (R_air * L))
     if h <= 11000:
@@ -148,17 +149,14 @@ turb_map = load_turbine_map().scaled(
 )
 
 
-# %% Off-design helpers
+# %% Off_design helpers
 def mass_flow_param(M, T, P, A, k):
     """Mass flow [kg/s] through area A at total T, P and Mach M."""
-    return (
-        P
-        * A
-        * M
-        * math.sqrt(k / (R * T))
-        * (1 + (k - 1) / 2 * M**2) ** (-(k + 1) / (2 * (k - 1)))
-    )
-
+    p = ideal_gas.static_pressure_from_mach(P,M,k)
+    t = ideal_gas.static_temperature_from_mach(T,M,k)
+    density = p / (R*t)
+    a = ideal_gas.sound_speed(M,t)
+    return A * density * a * M
 
 def mach_from_mdot(m_dot, T, P, A, k):
     """Subsonic Mach such that mass_flow_param(M, T, P, A, k) == m_dot (bisection)."""
@@ -171,7 +169,7 @@ def mach_from_mdot(m_dot, T, P, A, k):
             hi = mid
     return 0.5 * (lo + hi)
 
-
+# TODO, cosa fa sta roba
 def solve_beta(lookup, n, target):
     """Beta in [0, 1] with lookup(n, beta) == target (monotonic in beta)."""
     f0 = lookup(n, 0.0) - target
@@ -188,7 +186,6 @@ def solve_beta(lookup, n, target):
             hi = mid
     return 0.5 * (lo + hi)
 
-
 def station_state(T, P, k, M):
     """FlowState from total conditions and Mach."""
     t = ideal_gas.static_temperature_from_mach(T, M, k)
@@ -201,12 +198,13 @@ def station_state(T, P, k, M):
     )
 
 
-# %% Off-design cycle: mass flow fixed by A2, Nc solves the turbine flow matching
+# %% Off_design cycle: mass flow fixed by A2, Nc solves the turbine flow matching
 def off_design_cycle(m_air, Nc, T4, T7=None):
     """One off-design operating point for given air mass flow, corrected speed Nc,
     combustor exit temperature T4 [K] and afterburner exit temperature T7 [K].
     If T7 is None the afterburner is OFF (T7 = T5, no fuel added)."""
-    # Free stream and intake (adiabatic, fixed recovery)
+    # TODO definisci tutte le stazioni nel file statori per miglior lettura
+    # Free stream and intake (adiabatic, fixed recovery) TODO inserisci nel dataframe FlowState
     T0 = ideal_gas.total_temperature_from_mach(t0, M0, k_air)
     P0 = ideal_gas.total_pressure_from_mach(p0, M0, k_air)
     a0 = ideal_gas.sound_speed(t0, k_air)
@@ -214,6 +212,7 @@ def off_design_cycle(m_air, Nc, T4, T7=None):
     d0 = p0 / (R * t0)
     T2, P2 = T0, P0 * p_ratio_intake
 
+    # TODO capisci come leggere le mappe per capire se fa errori
     # Compressor map: beta from corrected flow, then OPR and efficiency from the map
     wc2 = corrected_flow(m_air, T2, P2)
     beta_c = solve_beta(comp_map.mass_flow, Nc, wc2)
@@ -227,6 +226,7 @@ def off_design_cycle(m_air, Nc, T4, T7=None):
     P4 = P3 * p_ratio_combustor
     f = (cp_gas * T4 - cp_air * T3) / (LHV * eta_comb - cp_air * T3)
 
+    # TODO capisci come leggere le mappe per capire se fa errori
     # Turbine map: single spool, Nc_t referred to the design point (Nc_t = 1 at design).
     # The turbine map flow saturates (choked turbine) over most of the beta range, so
     # beta_t is set by the power balance (turbine work = compressor work / eta_mech)
@@ -268,15 +268,17 @@ def off_design_cycle(m_air, Nc, T4, T7=None):
     res_power = dH_t - dH_c / eta_mech  # ~0 by construction of beta_t
     res_flow = wc4 - turb_map.mass_flow(Nc_t, beta_t)
 
-    # Afterburner: T7 prescribed; T7=None -> afterburner OFF (T7 = T5, f_ab = 0)
-    ab_on = T7 is not None
-    if not ab_on:
+    # Afterburner: tutto da sistemare
+
+    if not afterburner:
         T7 = T5
     P7 = P5 * p_ratio_afterburner
-    f_ab = 0.0 if not ab_on else (cp_gas * T7 - cp_gas * T5) / (LHV * eta_afterburner - cp_gas * T5)
+    # TODO This is wrong, the T7 is an output and f_ab is an input
+    f_ab = 0.0 if not afterburner else (cp_gas * T7 - cp_gas * T5) / (LHV * eta_afterburner - cp_gas * T5)
     f_tot = f + f_ab
 
     # Nozzle: perfectly expanded (variable geometry), p9 = p0
+    # TODO migliora la formattazione, definisci la funzione ugello e richiamala
     m9 = m_air * (1 + f_tot)
     if P7 > p0:
         # perfectly expanded nozzle with efficiency (de Saint Venant Wantzel, as in design)
@@ -336,7 +338,7 @@ def off_design_cycle(m_air, Nc, T4, T7=None):
         "dH_t": dH_t,
         "T7": T7,
         "P7": P7,
-        "afterburner": ab_on,
+        "afterburner": afterburner,
         "f_ab": f_ab,
         "f_tot": f_tot,
         "M9": M9,
@@ -352,7 +354,7 @@ def off_design_cycle(m_air, Nc, T4, T7=None):
 
 
 # %% Air mass flow from the fixed compressor inlet area A2 (constant geometry)
-# TODO given the flight conditions and given the output of the intake calculate the properties and then the mach number
+# TODO given the flight conditions and given the output of the intake calculate the properties and then the mach number at compressor inlet
 m_air = mass_flow_param(
     M2,
     ideal_gas.total_temperature_from_mach(t0, M0, k_air),
@@ -423,7 +425,7 @@ scan_df = pd.DataFrame([{
     "T4 [K]": c["T4"], "Nc": c["Nc"], "OPR": c["OPR"], "thrust [N]": c["thrust"],
     "TSFC [g/(N h)]": c["TSFC"], "m_fuel [kg/s]": c["f_tot"] * m_air, "f_tot": c["f_tot"],
 } for c in scan])
-print("\nOff-design operating line, climb, afterburner OFF (throttle scan):")
+print("\nOff_design operating line, climb, afterburner OFF (throttle scan):")
 print(scan_df.to_string(index=False, float_format=lambda v: f"{v:.4g}"))
 cond3 = min(scan, key=lambda c: c["f_tot"])  # cond. 3: minimum fuel consumption
 cond5 = min(scan, key=lambda c: c["TSFC"])    # cond. 5: minimum TSFC

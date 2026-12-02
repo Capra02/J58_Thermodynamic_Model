@@ -2,7 +2,7 @@
 
 Run from anywhere with the project environment:
 
-    python Off-design/plot_maps.py
+    python Off_design/plot_maps.py
 
 Both maps use the course convention: corrected flow on the x-axis, pressure
 ratio on the y-axis, one curve per corrected speed line N, the beta lines, the
@@ -18,7 +18,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import matplotlib.tri as mtri
 import numpy as np
-from maps_off_design import load_compressor_map, load_turbine_map
+from import_maps_off_design import load_compressor_map, load_turbine_map
 
 OUT_DIR = Path(__file__).resolve().parent
 

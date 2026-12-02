@@ -1,76 +1,8 @@
-from dataclasses import dataclass
+import math
 
 import ideal_gas
 from ideal_gas import R
-
-
-@dataclass
-class FreeStreamResult:
-    """Result of free stream station calculations"""
-    T: float      # Total temperature
-    P: float      # Total pressure
-    t: float      # Static temperature
-    p: float      # Static pressure
-    d: float      # Density
-    M: float      # Mach number
-    a: float      # Speed of sound
-    v: float      # Velocity
-
-
-@dataclass
-class IntakeResult:
-    """Result of intake station calculations"""
-    T: float      # Total temperature out
-    P: float      # Total pressure out
-    t: float      # Static temperature out
-    p: float      # Static pressure out
-    d: float      # Density out
-    M: float      # Mach number
-    a: float      # Speed of sound out
-    v: float      # Velocity out
-
-
-@dataclass
-class NozzleResult:
-    """Result of nozzle station calculations"""
-    T: float      # Total temperature out
-    P: float      # Total pressure out
-    t: float      # Static temperature out
-    p: float      # Static pressure out
-    d: float      # Density out
-    M: float      # Mach number
-    a: float      # Speed of sound out
-    v: float      # Velocity out
-
-
-@dataclass
-class CombustorResult:
-    """Result of combustor station calculations"""
-    T: float      # Total temperature out
-    P: float      # Total pressure out
-    t: float      # Static temperature out
-    p: float      # Static pressure out
-    d: float      # Density out
-    M: float      # Mach number
-    a: float      # Speed of sound out
-    v: float      # Velocity out
-    H: float      # Enthalpy out
-    f: float      # Fuel-to-air ratio
-
-
-@dataclass
-class MixerResult:
-    """Result of mixer station calculations"""
-    T: float      # Total temperature out
-    P: float      # Total pressure out
-    t: float      # Static temperature out
-    p: float      # Static pressure out
-    d: float      # Density out
-    M: float      # Mach number out
-    a: float      # Speed of sound out
-    v: float      # Velocity out
-    k: float      # Specific heat ratio out
-    mf: float     # Mass flow out
+from Off_design.off_design_dataclasses import CombustionState, FlowState
 
 
 def free_stream(t, p, M, k):
@@ -80,7 +12,8 @@ def free_stream(t, p, M, k):
     d = p / (R * t)
     a = ideal_gas.sound_speed(t, k)
     v = a * M
-    return FreeStreamResult(T, P, t, p, d, M, a, v)
+    return FlowState(T, P, ideal_gas.specific_heat_capacity(k) * T, t, p,
+                     ideal_gas.specific_heat_capacity(k) * t, d, M, a, v)
 
 
 def intake(T_in, P_in, k, p_ratio, M_out):
@@ -92,27 +25,24 @@ def intake(T_in, P_in, k, p_ratio, M_out):
     d_out = p_out / (R * t_out)
     a_out = ideal_gas.sound_speed(t_out, k)
     v_out = a_out * M_out
-    return IntakeResult(T_out, P_out, t_out, p_out, d_out, M_out, a_out, v_out)
+    return FlowState(T_out, P_out, t_out, p_out, d_out, M_out, a_out, v_out)
 
 
-def nozzle(T_in, P_in, k, p_ratio, p_amb):
-    """Convergent nozzle station"""
-    P_out = P_in * p_ratio
+def nozzle(T_in, P_in, k, efficiency, p_amb):
+    """Nozzle station, adiabatic with nozzle efficiency."""
+    cp = ideal_gas.specific_heat_capacity(k)
+    # perfectly expanded nozzle
+    p_out = p_amb
+    v_out = math.sqrt(efficiency * 2 * cp * T_in * (1 - (p_out / P_in) ** ((k-1)/k))) # de Saint Venant Wantzel
     T_out = T_in
-    p_sonic = ideal_gas.static_pressure_from_mach(P_in, 1, k)
-    # TODO Convergent-divergent nozzle
-    if p_sonic > p_amb:
-        M_out = 1
-        p_out = p_sonic
-    else:
-        p_out = p_amb
-        M_out = ideal_gas.mach_from_pressure(P_out, p_out, k)
-
-    t_out = ideal_gas.static_temperature_from_mach(T_out, M_out, k)
+    t_out = T_out - v_out ** 2 / (2 * cp)
     a_out = ideal_gas.sound_speed(t_out, k)
-    v_out = M_out * a_out
+    M_out = v_out / a_out
+    P_out = ideal_gas.total_pressure_from_mach(p_out, M_out, k)
+    H_out = cp * T_out
+    h_out = cp * t_out
     d_out = p_out / (R * t_out)
-    return NozzleResult(T_out, P_out, t_out, p_out, d_out, M_out, a_out, v_out)
+    return FlowState(T_out, P_out, H_out, t_out, p_out, h_out, d_out, M_out, a_out, v_out)
 
 
 def combustor(T_in, P_in, k, H_in, p_ratio, LHV, eta, M_out):
@@ -127,7 +57,7 @@ def combustor(T_in, P_in, k, H_in, p_ratio, LHV, eta, M_out):
     d_out = p_out / (R * t_out)
     a_out = ideal_gas.sound_speed(t_out, k)
     v_out = a_out * M_out
-    return CombustorResult(T_out, P_out, t_out, p_out, d_out, M_out, a_out, v_out, H_out, f)
+    return CombustionState(T_out, P_out, t_out, p_out, d_out, M_out, a_out, v_out, H_out, f)
 
 
 def mixer(T_in_hot, P_in_hot, k_in_hot, mf_in_hot,
@@ -291,7 +221,11 @@ def mixer(T_in_hot, P_in_hot, k_in_hot, mf_in_hot,
     a_out = ideal_gas.sound_speed(t_out, k_out)
     v_out = M_out * a_out
 
+    cp = ideal_gas.specific_heat_capacity(k_out)
+    H_out = cp * T_out
+    h_out = cp * t_out
+
     # Total pressure at exit - use minimum of incoming total pressures
     P_out = min(P_hot, P_cold)
 
-    return MixerResult(T_out, P_out, t_out, p_out, d_out, M_out, a_out, v_out, k_out, mf_out)
+    return FlowState(T_out, P_out, H_out, t_out, p_out, d_out, M_out, a_out, v_out), k_out

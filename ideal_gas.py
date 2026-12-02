@@ -35,16 +35,3 @@ def static_pressure_from_mach(P: float, M: float, k: float) -> Any:
 def mach_from_pressure(P,p,k):
     """Returns the mach number from total and static pressure for an isentropic ideal gas, subsonic branch"""
     return math.sqrt(2/(k-1) * ((P/p)**((k-1)/k) - 1))
-
-# Reference (standard-day) conditions used to correct speeds and mass flows
-# for the compressor/turbine maps
-T_REF = 288.15  # K, standard-day reference temperature
-P_REF = 101325.0  # Pa, standard-day reference pressure
-
-def corrected_speed(n_physical, t_total, t_ref=T_REF):
-    """Physical shaft speed referred to the map reference temperature"""
-    return n_physical / math.sqrt(t_total / t_ref)
-
-def corrected_flow(m_dot, t_total, p_total, p_ref=P_REF, t_ref=T_REF):
-    """Mass flow referred to the map reference conditions (corrected flow)"""
-    return m_dot * math.sqrt(t_total / t_ref) / (p_total / p_ref)
