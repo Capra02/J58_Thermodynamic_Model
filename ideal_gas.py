@@ -1,4 +1,5 @@
 import math
+from dataclasses import FlowState
 from typing import Any
 
 # Global constant for air gas constant (J/(kg*K))
@@ -35,3 +36,13 @@ def static_pressure_from_mach(P: float, M: float, k: float) -> Any:
 def mach_from_pressure(P,p,k):
     """Returns the mach number from total and static pressure for an isentropic ideal gas, subsonic branch"""
     return math.sqrt(2/(k-1) * ((P/p)**((k-1)/k) - 1))
+
+def free_stream(t, p, M, k):
+    """Free stream station, from static temperature, static pressure and mach number"""
+    T = total_temperature_from_mach(t, M, k)
+    P = total_pressure_from_mach(p, M, k)
+    d = p / (R * t)
+    a = sound_speed(t, k)
+    v = a * M
+    return FlowState(T, P, specific_heat_capacity(k) * T, t, p,
+                     specific_heat_capacity(k) * t, d, M, a, v)

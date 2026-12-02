@@ -1,7 +1,7 @@
 import math
 
 import ideal_gas
-from Design.results_dataclass_design import CombustionState, FlowState
+from dataclasses import CombustionState, FlowState
 from ideal_gas import R
 
 

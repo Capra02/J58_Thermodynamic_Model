@@ -1,5 +1,5 @@
 import ideal_gas
-from Design.results_dataclass_design import ThermoState
+from dataclasses import ThermoState
 from ideal_gas import R
 
 

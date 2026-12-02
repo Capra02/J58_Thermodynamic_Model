@@ -58,9 +58,6 @@ from import_maps_off_design import corrected_flow, load_compressor_map, load_tur
 import ideal_gas
 import thrust_calculation
 from ideal_gas import R
-from Off_design.off_design_dataclasses import (
-    FlowState,  # This dataclass is valid in off-design as well
-)
 
 # %% Gas data
 k_air = 1.4  # dry air
@@ -94,6 +91,9 @@ def isa(h):
 
 t0, p0 = isa(altitude)
 print(f"ISA at {altitude:.0f} m: T = {t0:.2f} K, P = {p0:.1f} Pa")
+
+# Other quantities calculations
+result_0 = ideal_gas.free_stream(t0,p0,M0,k_air)
 
 # %% Fixed geometry and design point exported by the design run (project root):
 # design_areas.csv (station areas) and design_point.csv (map-scaling data).
@@ -186,171 +186,33 @@ def solve_beta(lookup, n, target):
             hi = mid
     return 0.5 * (lo + hi)
 
-def station_state(T, P, k, M):
-    """FlowState from total conditions and Mach."""
-    t = ideal_gas.static_temperature_from_mach(T, M, k)
-    p = ideal_gas.static_pressure_from_mach(P, M, k)
-    h = ideal_gas.specific_heat_capacity(k) * t
-    d = p / (R * t)
-    a = ideal_gas.sound_speed(t, k)
-    return FlowState(
-        T, P, ideal_gas.specific_heat_capacity(k) * T, t, p, h, d, M, a, a * M
-    )
-
 
 # %% Off_design cycle: mass flow fixed by A2, Nc solves the turbine flow matching
 def off_design_cycle(m_air, Nc, T4, T7=None):
-    """One off-design operating point for given air mass flow, corrected speed Nc,
-    combustor exit temperature T4 [K] and afterburner exit temperature T7 [K].
-    If T7 is None the afterburner is OFF (T7 = T5, no fuel added)."""
     # TODO definisci tutte le stazioni nel file statori per miglior lettura
-    # Free stream and intake (adiabatic, fixed recovery) TODO inserisci nel dataframe FlowState
-    T0 = ideal_gas.total_temperature_from_mach(t0, M0, k_air)
-    P0 = ideal_gas.total_pressure_from_mach(p0, M0, k_air)
-    a0 = ideal_gas.sound_speed(t0, k_air)
-    v0 = a0 * M0
-    d0 = p0 / (R * t0)
-    T2, P2 = T0, P0 * p_ratio_intake
 
-    # TODO capisci come leggere le mappe per capire se fa errori
-    # Compressor map: beta from corrected flow, then OPR and efficiency from the map
-    wc2 = corrected_flow(m_air, T2, P2)
-    beta_c = solve_beta(comp_map.mass_flow, Nc, wc2)
-    OPR = comp_map.pressure_ratio(Nc, beta_c)
-    eta_c = comp_map.efficiency(Nc, beta_c)
-    T3 = T2 * (1 + (OPR ** ((k_air - 1) / k_air) - 1) / eta_c)
-    P3 = OPR * P2
-    dH_c = cp_air * (T3 - T2)
 
-    # Combustor (T4 prescribed)
-    P4 = P3 * p_ratio_combustor
-    f = (cp_gas * T4 - cp_air * T3) / (LHV * eta_comb - cp_air * T3)
 
-    # TODO capisci come leggere le mappe per capire se fa errori
-    # Turbine map: single spool, Nc_t referred to the design point (Nc_t = 1 at design).
-    # The turbine map flow saturates (choked turbine) over most of the beta range, so
-    # beta_t is set by the power balance (turbine work = compressor work / eta_mech)
-    # and the matching residual is the turbine flow continuity.
-    Nc_t = Nc * math.sqrt((T2 / T4) / (dp["T2"] / dp["T4"]))
-    T5_req = T4 - dH_c / (
-        eta_mech * cp_gas
-    )  # turbine exit temperature from the power balance
 
-    def turbine_T5(beta):
-        pr = turb_map.pressure_ratio(Nc_t, beta)
-        et = turb_map.efficiency(Nc_t, beta)
-        return T4 * (1 - et * (1 - (1 / pr) ** ((k_gas - 1) / k_gas)))
 
-    # T5_map decreases with beta: bisection for turbine_T5(beta) = T5_req
-    t_lo, t_hi = turbine_T5(0.0), turbine_T5(1.0)
-    if T5_req >= t_lo:
-        beta_t = 0.0
-    elif T5_req <= t_hi:
-        beta_t = 1.0
+    # TODO Combustor
+
+
+
+
+    # TODO insert mixer
+    if M0>2:
+
     else:
-        lo_b, hi_b = 0.0, 1.0
-        for _ in range(60):
-            mid = 0.5 * (lo_b + hi_b)
-            if turbine_T5(mid) > T5_req:
-                lo_b = mid
-            else:
-                hi_b = mid
-        beta_t = 0.5 * (lo_b + hi_b)
-    PR_t = turb_map.pressure_ratio(Nc_t, beta_t)
-    eta_t = turb_map.efficiency(Nc_t, beta_t)
-    P5 = P4 / PR_t
-    T5 = turbine_T5(beta_t)
-    dH_t = cp_gas * (T4 - T5)
 
-    # Matching residual: turbine corrected flow at the power-balance beta must
-    # equal the physical corrected flow at station 4
-    wc4 = corrected_flow(m_air * (1 + f), T4, P4)
-    res_power = dH_t - dH_c / eta_mech  # ~0 by construction of beta_t
-    res_flow = wc4 - turb_map.mass_flow(Nc_t, beta_t)
+    # TODO Afterburner
+    if afterburner:
 
-    # Afterburner: tutto da sistemare
+    else:
 
-    if not afterburner:
-        T7 = T5
-    P7 = P5 * p_ratio_afterburner
-    # TODO This is wrong, the T7 is an output and f_ab is an input
-    f_ab = 0.0 if not afterburner else (cp_gas * T7 - cp_gas * T5) / (LHV * eta_afterburner - cp_gas * T5)
-    f_tot = f + f_ab
 
-    # Nozzle: perfectly expanded (variable geometry), p9 = p0
     # TODO migliora la formattazione, definisci la funzione ugello e richiamala
-    m9 = m_air * (1 + f_tot)
-    if P7 > p0:
-        # perfectly expanded nozzle with efficiency (de Saint Venant Wantzel, as in design)
-        v9 = math.sqrt(
-            nozzle_efficiency
-            * 2
-            * cp_gas
-            * T7
-            * (1 - (p0 / P7) ** ((k_gas - 1) / k_gas))
-        )
-        t9 = T7 - v9**2 / (2 * cp_gas)
-        a9 = ideal_gas.sound_speed(t9, k_gas)
-        M9 = v9 / a9
-        d9 = p0 / (R * t9)
-        r9 = FlowState(T7, P7, cp_gas * T7, t9, p0, cp_gas * t9, d9, M9, a9, v9)
-        A9 = m9 / (r9.d * r9.v)  # required exit area (variable nozzle)
-        # Performance (perfectly expanded: p9 = p0, no pressure term)
-        ST = (1 + f_tot) * r9.v - v0
-        thrust = m_air * ST
-        TSFC = (f_tot / ST) * 1000 * 3600  # g/(N*h)
-    else:
-        # cannot expand to ambient: not a valid operating point
-        r9 = None
-        M9, A9, ST, thrust, TSFC = (
-            float("nan"),
-            float("nan"),
-            float("-inf"),
-            float("-inf"),
-            float("nan"),
-        )
 
-    return {
-        "T0": T0,
-        "P0": P0,
-        "v0": v0,
-        "d0": d0,
-        "T2": T2,
-        "P2": P2,
-        "Nc": Nc,
-        "wc2": wc2,
-        "beta_c": beta_c,
-        "OPR": OPR,
-        "eta_c": eta_c,
-        "T3": T3,
-        "P3": P3,
-        "dH_c": dH_c,
-        "T4": T4,
-        "P4": P4,
-        "f": f,
-        "Nc_t": Nc_t,
-        "wc4": wc4,
-        "beta_t": beta_t,
-        "PR_t": PR_t,
-        "eta_t": eta_t,
-        "T5": T5,
-        "P5": P5,
-        "dH_t": dH_t,
-        "T7": T7,
-        "P7": P7,
-        "afterburner": afterburner,
-        "f_ab": f_ab,
-        "f_tot": f_tot,
-        "M9": M9,
-        "r9": r9,
-        "A9": A9,
-        "m9": m9,
-        "res_power": res_power,
-        "res_flow": res_flow,
-        "ST": ST,
-        "thrust": thrust,
-        "TSFC": TSFC,
-    }
 
 
 # %% Air mass flow from the fixed compressor inlet area A2 (constant geometry)
