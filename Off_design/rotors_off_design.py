@@ -1,5 +1,23 @@
 
 
+# TODO, cosa fa sta roba
+def solve_beta(lookup, n, target):
+    """Beta in [0, 1] with lookup(n, beta) == target (monotonic in beta)."""
+    f0 = lookup(n, 0.0) - target
+    f1 = lookup(n, 1.0) - target
+    if f0 * f1 > 0:  # target outside the map at this speed: clamp to the nearest edge
+        return 0.0 if abs(f0) < abs(f1) else 1.0
+    lo, hi = 0.0, 1.0
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        f_mid = lookup(n, mid) - target
+        if (f_mid > 0) == (f0 > 0):
+            lo, f0 = mid, f_mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
 
 # TODO capisci come leggere le mappe per capire se fa errori
 # Compressor map: beta from corrected flow, then OPR and efficiency from the map

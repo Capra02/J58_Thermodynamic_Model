@@ -1,47 +1,3 @@
-"""Off_design analysis of the J58 thermodynamic model, climb condition.
-
-Same structure as Design/Main_design.py, but the engine geometry is fixed.
-The off-design does NOT re-run the design cycle: it reads the files exported
-by the design run in the project root -- design_areas.csv (station areas) and
-design_point.csv (design-point data used to scale the maps: design corrected
-flows, pressure ratios and efficiencies of compressor and turbine, plus M2,
-m_air, T2, T4). The compressor/turbine pressure ratios and efficiencies at
-off-design come from the imported maps (import_maps_off_design.py), scaled to
-reproduce the design point exactly.
-
-Flight condition: CLIMB block of Flight-conditions.txt (Mach, altitude, fuel
-mass, number of engines), ISA atmosphere. The climb angle is NOT given in the
-specs and must be assumed (otherwise the thrust requirement is not determinate):
-4 degrees here. The required thrust is computed with thrust_calculation.py and
-compared with the thrust produced at each off-design point.
-
-Three climb off-design conditions are analyzed, per the specs table:
-  - cond. 3: minimum fuel consumption (minimum fuel mass flow m_fuel)
-  - cond. 4: maximum thrust (T4 = T4_max, afterburner ON at T7 = T7_max)
-  - cond. 5: minimum TSFC
-Conds. 3 and 5 are found by scanning the throttle (T4) with the afterburner OFF
-(the flight file says post-combustor "TBD": off is the determination for the
-minimum-consumption points). For each condition the script prints the tables
-required by the specs: (A) cycle data, (B) performance, (C) aircraft data.
-
-Off_design matching (fixed geometry, single spool):
-  - the air mass flow is set by the fixed compressor inlet area A2 (constant)
-    at the design inlet Mach M2:  m_air = rho2 * v2 * A2
-  - the unknown is the corrected compressor speed Nc; for each Nc the
-    compressor map gives beta_c from the corrected flow at station 2 and then
-    OPR and eta_c; the turbine map gives beta_t from the power balance and then
-    PR_t and eta_t
-  - Nc is solved so that the turbine corrected flow matches the physical
-    corrected flow at station 4 (turbine work = compressor work / eta_mech
-    fixes beta_t)
-  - the nozzle is perfectly expanded (variable geometry, per the specs):
-    p9 = p0 and the required exit area A9 is an output
-
-Run from the project root:
-
-    python Off_design/Main_off_design.py
-"""
-
 import math
 import sys
 from pathlib import Path
@@ -56,6 +12,8 @@ sys.path.insert(0, str(ROOT / "Off_design"))
 from import_maps_off_design import corrected_flow, load_compressor_map, load_turbine_map
 
 import ideal_gas
+import Off_design.stators_off_design
+import Off_design.rotors_off_design
 import thrust_calculation
 from ideal_gas import R
 
@@ -169,35 +127,27 @@ def mach_from_mdot(m_dot, T, P, A, k):
             hi = mid
     return 0.5 * (lo + hi)
 
-# TODO, cosa fa sta roba
-def solve_beta(lookup, n, target):
-    """Beta in [0, 1] with lookup(n, beta) == target (monotonic in beta)."""
-    f0 = lookup(n, 0.0) - target
-    f1 = lookup(n, 1.0) - target
-    if f0 * f1 > 0:  # target outside the map at this speed: clamp to the nearest edge
-        return 0.0 if abs(f0) < abs(f1) else 1.0
-    lo, hi = 0.0, 1.0
-    for _ in range(60):
-        mid = 0.5 * (lo + hi)
-        f_mid = lookup(n, mid) - target
-        if (f_mid > 0) == (f0 > 0):
-            lo, f0 = mid, f_mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)
-
+def bypass_ratio(flight_mach)
+"""Percentage of air mass flow that enters the core"""
+    if flight_mach > 2:
+        bypass_ratio = 1 - 0.32 * (flight_mach-2)
+        return bypass_ratio
 
 # %% Off_design cycle: mass flow fixed by A2, Nc solves the turbine flow matching
 def off_design_cycle(m_air, Nc, T4, T7=None):
-    # TODO definisci tutte le stazioni nel file statori per miglior lettura
+    # Intake
+    result_2 = stators_off_design.intake(result_0.T, result_0.P, k_air, p_ratio_intake, 
+    
 
 
-
+    # TODO First Compressor
+    
+    # TODO Bypass
 
 
     # TODO Combustor
 
-
+    # TODO Turbine
 
 
     # TODO insert mixer
