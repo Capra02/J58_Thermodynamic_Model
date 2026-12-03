@@ -72,3 +72,33 @@ wc4 = corrected_flow(m_air * (1 + f), T4, P4)
 res_power = dH_t - dH_c / eta_mech  # ~0 by construction of beta_t
 res_flow = wc4 - turb_map.mass_flow(Nc_t, beta_t)
 
+
+def solve_operating_point(T4, T7=None, n_lo=0.4, n_hi=1.15):
+    """Solve the single-spool matching for given T4/T7: Nc such that the turbine
+    corrected flow at the power-balance beta equals the physical value at
+    station 4. Returns the cycle dict, or None if no root is bracketed."""
+    grid = np.linspace(n_lo, n_hi, 26)
+    prev_n = grid[0]
+    prev_res = off_design_cycle(m_air, prev_n, T4, T7)["res_flow"]
+    bracket = None
+    for n in grid[1:]:
+        res = off_design_cycle(m_air, n, T4, T7)["res_flow"]
+        if prev_res == 0.0 or prev_res * res < 0:
+            bracket = (prev_n, n, prev_res)
+            break
+        prev_n, prev_res = n, res
+    if bracket is None:
+        return None
+    lo, hi, f_lo = bracket
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        res = off_design_cycle(m_air, mid, T4, T7)["res_flow"]
+        if abs(res) < 1e-6:
+            lo = hi = mid
+            break
+        if (res > 0) == (f_lo > 0):
+            lo, f_lo = mid, res
+        else:
+            hi = mid
+    return off_design_cycle(m_air, 0.5 * (lo + hi), T4, T7)
+

@@ -4,12 +4,13 @@ from dataclasses import FlowState
 import ideal_gas
 from ideal_gas import R
 
-# TODO il mach a valle del compressore non lo so, uso una funzione?
+
 def intake(T_in, P_in, k, p_ratio):
     """Intake station, returns fluid properties after the intake""" 
     T_out = T_in  # Adiabatic Intake
     P_out = P_in * p_ratio
-
+    # TODO define mach number function for M_out
+    M_out = 0.4 # placeholder
     t_out = ideal_gas.static_temperature_from_mach(T_out, M_out, k)
     p_out = ideal_gas.static_pressure_from_mach(P_out, M_out, k)
     d_out = p_out / (R * t_out)
@@ -38,14 +39,18 @@ def nozzle(T_in, P_in, k, efficiency, p_amb):
     return FlowState(T_out, P_out, H_out, t_out, p_out, h_out, d_out, M_out, a_out, v_out)
 
 # TODO check the mixer
-def mixer(T_in_hot, P_in_hot, k_in_hot, mf_in_hot,
-          T_in_cold, P_in_cold, k_in_cold, mf_in_cold,
-          p_ratio_hot, p_ratio_cold):
+def mixer(T_in_hot, P_in_hot, k_in_hot,
+          T_in_cold, P_in_cold, k_in_cold,
+          p_ratio_hot, p_ratio_cold, bypass_ratio):
     """Mixer station, combines hot and cold streams
 
     Hot stream: stations 1 -> 2
     Cold stream: stations 3 -> 4
     Mixed output: station 6
+
+    bypass_ratio = m_hot / m (< 1); the total mass flow m = m_hot + m_cold
+    is normalized to 1, so the output does not depend on the absolute
+    value of the mass flow.
 
     Returns: T_out, P_out, t_out, p_out, d_out, M_out, a_out, v_out, k_out, mf_out
     Total and static properties at mixer exit
@@ -53,17 +58,19 @@ def mixer(T_in_hot, P_in_hot, k_in_hot, mf_in_hot,
     # Total properties - hot side entering mixer (station 2)
     T_hot = T_in_hot
     P_hot = P_in_hot * p_ratio_hot
-    mf_hot = mf_in_hot
     k_hot = k_in_hot
 
     # Total properties - cold side entering mixer (station 4)
     T_cold = T_in_cold
     P_cold = P_in_cold * p_ratio_cold
-    mf_cold = mf_in_cold
     k_cold = k_in_cold
 
+    # Mass flows: m = 1, bypass ratio splits it between hot and cold streams
+    mf_out = 1.0
+    mf_hot = bypass_ratio * mf_out
+    mf_cold = (1.0 - bypass_ratio) * mf_out
+
     # Total properties at mixer exit (station 6) - mass-weighted average
-    mf_out = mf_hot + mf_cold
     T_out = (mf_hot * T_hot + mf_cold * T_cold) / mf_out
     k_out = (mf_hot * k_hot + mf_cold * k_cold) / mf_out
 
@@ -203,4 +210,4 @@ def mixer(T_in_hot, P_in_hot, k_in_hot, mf_in_hot,
     # Total pressure at exit - use minimum of incoming total pressures
     P_out = min(P_hot, P_cold)
 
-    return FlowState(T_out, P_out, H_out, t_out, p_out, d_out, M_out, a_out, v_out), k_out
+    return FlowState(T_out, P_out, H_out, t_out, p_out, h_out, d_out, M_out, a_out, v_out), k_out

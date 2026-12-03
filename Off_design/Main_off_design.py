@@ -165,7 +165,7 @@ def off_design_cycle(m_air, Nc, T4, T7=None):
 
 
 
-# %% Air mass flow from the fixed compressor inlet area A2 (constant geometry)
+# %% Air mass flow
 # TODO given the flight conditions and given the output of the intake calculate the properties and then the mach number at compressor inlet
 m_air = mass_flow_param(
     M2,
@@ -179,35 +179,6 @@ print(
     f"(design: {dp['m_air']:.2f} kg/s)"
 )
 
-
-def solve_operating_point(T4, T7=None, n_lo=0.4, n_hi=1.15):
-    """Solve the single-spool matching for given T4/T7: Nc such that the turbine
-    corrected flow at the power-balance beta equals the physical value at
-    station 4. Returns the cycle dict, or None if no root is bracketed."""
-    grid = np.linspace(n_lo, n_hi, 26)
-    prev_n = grid[0]
-    prev_res = off_design_cycle(m_air, prev_n, T4, T7)["res_flow"]
-    bracket = None
-    for n in grid[1:]:
-        res = off_design_cycle(m_air, n, T4, T7)["res_flow"]
-        if prev_res == 0.0 or prev_res * res < 0:
-            bracket = (prev_n, n, prev_res)
-            break
-        prev_n, prev_res = n, res
-    if bracket is None:
-        return None
-    lo, hi, f_lo = bracket
-    for _ in range(80):
-        mid = 0.5 * (lo + hi)
-        res = off_design_cycle(m_air, mid, T4, T7)["res_flow"]
-        if abs(res) < 1e-6:
-            lo = hi = mid
-            break
-        if (res > 0) == (f_lo > 0):
-            lo, f_lo = mid, res
-        else:
-            hi = mid
-    return off_design_cycle(m_air, 0.5 * (lo + hi), T4, T7)
 
 
 # %% Climb off-design conditions (specs table): cond. 3 min fuel, 4 max thrust, 5 min TSFC
