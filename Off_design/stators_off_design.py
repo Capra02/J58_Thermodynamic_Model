@@ -1,5 +1,5 @@
 import math
-from dataclasses import FlowState
+from project_dataclasses import FlowState
 
 import ideal_gas
 from ideal_gas import R

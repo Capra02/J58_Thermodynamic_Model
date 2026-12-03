@@ -1,5 +1,5 @@
 import math
-from dataclasses import FlowState
+from project_dataclasses import FlowState
 from typing import Any
 
 # Global constant for air gas constant (J/(kg*K))

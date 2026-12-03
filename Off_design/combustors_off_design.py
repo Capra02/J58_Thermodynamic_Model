@@ -1,4 +1,4 @@
-from dataclasses import CombustionState
+from project_dataclasses import CombustionState
 
 import ideal_gas
 from ideal_gas import R

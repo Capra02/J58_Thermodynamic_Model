@@ -2,18 +2,17 @@ import math
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__name__).resolve().parent
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "Off_design"))
 
-from import_maps_off_design import corrected_flow, load_compressor_map, load_turbine_map
+from import_maps_off_design import load_compressor_map, load_turbine_map
 
 import ideal_gas
-import Off_design.stators_off_design
-import Off_design.rotors_off_design
+#from  Off_design import stators_off_design, rotors_off_design
 import thrust_calculation
 from ideal_gas import R
 
@@ -56,13 +55,8 @@ result_0 = ideal_gas.free_stream(t0,p0,M0,k_air)
 # %% Fixed geometry and design point exported by the design run (project root):
 # design_areas.csv (station areas) and design_point.csv (map-scaling data).
 # The off-design does NOT re-run the design cycle.
-design_point_csv = ROOT / "design_point.csv"
-if not design_point_csv.exists():
-    raise FileNotFoundError(
-        f"{design_point_csv} not found: run the design first "
-        "(python -m Design.Main_design) to export it"
-    )
-dp_df = pd.read_csv(design_point_csv)
+
+dp_df = pd.read_csv(ROOT / "design_point.csv")
 print(    "Design point read from design_point.csv")
 
 areas_df = pd.read_csv(ROOT / "design_areas.csv")
@@ -127,8 +121,8 @@ def mach_from_mdot(m_dot, T, P, A, k):
             hi = mid
     return 0.5 * (lo + hi)
 
-def bypass_ratio(flight_mach)
-"""Percentage of air mass flow that enters the core, first estimate"""
+def bypass_ratio(flight_mach):
+    """Percentage of air mass flow that enters the core, first estimate"""
     if flight_mach > 2:
         bypass_ratio = 1 - 0.32 * (flight_mach-2)
         return bypass_ratio

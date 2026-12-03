@@ -1,21 +1,8 @@
 import math
-from dataclasses import FlowState
 
 import ideal_gas
 from ideal_gas import R
-
-
-def free_stream(t, p, M, k):
-    """Free stream station, from static temperature, static pressure and mach number"""
-    cp = ideal_gas.specific_heat_capacity(k)
-    T = ideal_gas.total_temperature_from_mach(t, M, k)
-    P = ideal_gas.total_pressure_from_mach(p, M, k)
-    H = cp * T
-    h = cp * t
-    d = p / (R * t)
-    a = ideal_gas.sound_speed(t, k)
-    v = a * M
-    return FlowState(T, P, H, t, p, h, d, M, a, v)
+from project_dataclasses import FlowState
 
 
 def intake(T_in, P_in, k, p_ratio, M_out):

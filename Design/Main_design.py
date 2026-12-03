@@ -4,8 +4,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import ideal_gas
 import thrust_calculation
-from Design import rotors_design, stators_design, combustors_design
+from Design import combustors_design, rotors_design, stators_design
 from ideal_gas import R
 
 # Gas  Data
@@ -95,7 +96,7 @@ def add_perf(station, result):
 def run_cycle(OPR, T7):
     """Design-point cycle for a given OPR and afterburner exit temperature T7 [K]."""
     # Free stream ###############################
-    result_0 = stators_design.free_stream(t0, p0, M0, k_air)
+    result_0 = ideal_gas.free_stream(t0, p0, M0, k_air)
     # Intake ############
     result_2 = stators_design.intake(result_0.T, result_0.P, k_air, p_ratio_intake, M2)
     # Compressor ##############
@@ -160,7 +161,7 @@ print(f'The Specific Thrust is {ST:.2f} N*s/kg')
 # %% Geometry definition
 ## Thrust Parameters
 climb_angle = 0  # degrees (take-off: flight path horizontal, AoC = 0)
-GE = True
+GE = True # Ground effect
 req = thrust_calculation.thrust_requirement(M0, GE,climb_angle,
                                             result_0.v, result_0.d, fuel_mass, number_engines)
 Thrust_request = req.thrust_per_engine
@@ -187,21 +188,15 @@ areas.to_csv(areas_csv, index=False)
 print(f'Areas exported to {areas_csv}')
 
 # Export the design-point data needed by the off-design analysis to scale the
-# compressor and turbine maps (design_point.csv in the project root, next to
-# design_areas.csv): the off-design reads this file instead of re-running the
-# design cycle. wc2_design/wc4_design are the design corrected flows at the
-# compressor inlet (station 2) and turbine inlet (station 4, with fuel);
-# OPR/eta_c and PR_t/eta_t are the design pressure ratios and isentropic
-# efficiencies of compressor and turbine. M2, m_air, T2, T4 are the other
-# design references the off-design reads.
+# compressor and turbine maps
 design_point = pd.DataFrame({
     'parameter': ['m_air', 'wc2_design', 'OPR', 'eta_c',
                  'wc4_design', 'PR_t', 'eta_t'],
     'value': [
         m_air,                                     # kg/s
-        corrected_flow(m_air, result_2.T, result_2.P),          # compressor map design flow
+        rotors_design.corrected_flow(m_air, result_2.T, result_2.P),          # compressor map design flow
         OPR, result_3.eta_is,                      # compressor map design PR and eta
-        corrected_flow(m_air * (1 + result_4.f), result_4.T, result_4.P),  # turbine map design flow
+        rotors_design.corrected_flow(m_air * (1 + result_4.f), result_4.T, result_4.P),  # turbine map design flow
         result_4.P / result_5.P, result_5.eta_is,  # turbine map design PR and eta
     ],
 })
