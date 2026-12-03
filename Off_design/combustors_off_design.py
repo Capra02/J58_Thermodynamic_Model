@@ -1,6 +1,7 @@
+from dataclasses import CombustionState
+
 import ideal_gas
 from ideal_gas import R
-from dataclasses import CombustionState
 
 
 def combustor(T_out, P_in, k, H_in, p_ratio, LHV, eta, M_out):

@@ -1,5 +1,6 @@
-import ideal_gas
 from dataclasses import ThermoState
+
+import ideal_gas
 from ideal_gas import R
 
 

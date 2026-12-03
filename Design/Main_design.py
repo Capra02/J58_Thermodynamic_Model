@@ -5,8 +5,8 @@ import numpy as np
 import pandas as pd
 
 import thrust_calculation
-from Design import rotors_design, stators_design
-from ideal_gas import R, corrected_flow
+from Design import rotors_design, stators_design, combustors_design
+from ideal_gas import R
 
 # Gas  Data
 k_air = 1.4 # for dry air
@@ -101,12 +101,12 @@ def run_cycle(OPR, T7):
     # Compressor ##############
     result_3 = rotors_design.compressor(result_2.T, result_2.P, k_air, OPR, eta_comp, M3)
     # Combustor
-    result_4 = stators_design.combustor(T4, result_3.P, k_gas, result_3.H,
+    result_4 = combustors_design.combustor(T4, result_3.P, k_gas, result_3.H,
                                         p_ratio_combustor, LHV, eta_combustor, M4)
     # Turbine ##############
     result_5 = rotors_design.turbine(result_4.T, result_4.P, k_gas, result_3.dH, eta_mech, eta_turb, M5)
     # Afterburner
-    result_7 = stators_design.combustor(T7, result_5.P, k_gas, result_5.H, p_ratio_afterburner,
+    result_7 = combustors_design.combustor(T7, result_5.P, k_gas, result_5.H, p_ratio_afterburner,
                                         LHV, eta_afterburner, M7)
     # Nozzle ###############
     result_9 = stators_design.nozzle(result_7.T, result_7.P, k_gas, nozzle_efficiency, p0)

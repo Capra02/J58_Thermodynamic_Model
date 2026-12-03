@@ -128,7 +128,7 @@ def mach_from_mdot(m_dot, T, P, A, k):
     return 0.5 * (lo + hi)
 
 def bypass_ratio(flight_mach)
-"""Percentage of air mass flow that enters the core"""
+"""Percentage of air mass flow that enters the core, first estimate"""
     if flight_mach > 2:
         bypass_ratio = 1 - 0.32 * (flight_mach-2)
         return bypass_ratio
@@ -136,7 +136,7 @@ def bypass_ratio(flight_mach)
 # %% Off_design cycle: mass flow fixed by A2, Nc solves the turbine flow matching
 def off_design_cycle(m_air, Nc, T4, T7=None):
     # Intake
-    result_2 = stators_off_design.intake(result_0.T, result_0.P, k_air, p_ratio_intake, 
+    result_2 = stators_off_design.intake(result_0.T, result_0.P, k_air, p_ratio_intake) 
     
 
 
