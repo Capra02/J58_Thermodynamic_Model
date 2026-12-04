@@ -1,5 +1,6 @@
 import math
-from project_dataclasses import dataclass
+
+from dataclasses import dataclass
 
 
 @dataclass

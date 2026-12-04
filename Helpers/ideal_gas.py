@@ -1,6 +1,7 @@
 import math
-from project_dataclasses import FlowState
 from typing import Any
+
+from Helpers.project_dataclasses import FlowState
 
 # Global constant for air gas constant (J/(kg*K))
 R = 287.05

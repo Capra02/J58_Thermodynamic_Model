@@ -1,8 +1,8 @@
 import math
 
-import ideal_gas
-from ideal_gas import R
-from project_dataclasses import FlowState
+from Helpers import ideal_gas
+from Helpers.ideal_gas import R
+from Helpers.project_dataclasses import FlowState
 
 
 def intake(T_in, P_in, k, p_ratio, M_out):

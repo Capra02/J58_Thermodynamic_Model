@@ -1,8 +1,8 @@
 import math
 
-import ideal_gas
-from ideal_gas import R
-from project_dataclasses import ThermoState
+from Helpers import ideal_gas
+from Helpers.ideal_gas import R
+from Helpers.project_dataclasses import ThermoState
 
 # Reference (standard-day) conditions used to correct speeds and mass flows
 # for the compressor/turbine maps

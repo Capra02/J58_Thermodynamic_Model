@@ -4,10 +4,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import ideal_gas
-import thrust_calculation
 from Design import combustors_design, rotors_design, stators_design
-from ideal_gas import R
+from Helpers import ideal_gas, project_dataclasses, thrust_calculation
+from Helpers.ideal_gas import R
 
 # Gas  Data
 k_air = 1.4 # for dry air
@@ -30,10 +29,10 @@ M7 = 0.25 # Afterburner inlet and outlet
 
 # Efficiencies
 p_ratio_intake = 0.97 # Intake efficiency
-eta_comp = 0.87 # Compressor polytropic efficiency
+eta_comp = 0.9 # Compressor polytropic efficiency
 p_ratio_combustor = 0.95 # pressure losses inside the combustor
 eta_combustor = 0.97 # non-perfect combustion
-eta_turb = 0.87 # Turbine isoentropic efficiency
+eta_turb = 0.89 # Turbine isoentropic efficiency
 eta_mech = 0.99 # Turbine mechanical efficiency
 eta_afterburner = 0.95 # non-perfect combustion
 p_ratio_afterburner = 0.95 # pressure losses inside the afterburner
@@ -48,6 +47,11 @@ T4_max = 1366.5 #K
 T4 = T4_max
 T7_max = 2033
 T7_min = 1700
+
+Search = False
+if not Search:
+    OPR = 9.3
+    T7 = 1800
 
 # %% DataFrames for properties and performance
 fluid_df = pd.DataFrame({
@@ -118,18 +122,23 @@ def run_cycle(OPR, T7):
     return {'0': result_0, '2': result_2, '3': result_3, '4': result_4, '5': result_5,
             '7': result_7, '9': result_9, 'f': f, 'ST': ST, 'TSFC': TSFC}
 
-# %% Performance and cycle search
-# Minimize TSFC over the OPR and T7 ranges with a grid search
-OPR_grid = np.linspace(OPR_min, OPR_max, 31) # 0.1 step
-T7_grid = np.linspace(T7_min, T7_max, 34) # ~10 K step
-best_TSFC = float('inf')
-for opr in OPR_grid:
-    for t7 in T7_grid:
-        tsfc = run_cycle(opr, t7)['TSFC']
-        if tsfc < best_TSFC:
-            best_TSFC = tsfc
-            OPR, T7 = opr, t7
-print(f'Minimum TSFC = {best_TSFC:.2f} g/(N*h) at OPR = {OPR:.2f}, T7 = {T7:.1f} K')
+# %% Performance
+if Search:
+    # Minimize TSFC over the OPR and T7 ranges with a grid search
+    OPR_grid = np.linspace(OPR_min, OPR_max, 31) # 0.1 step
+    T7_grid = np.linspace(T7_min, T7_max, 34) # ~10 K step
+    best_TSFC = float('inf')
+    for opr in OPR_grid:
+        for t7 in T7_grid:
+            tsfc = run_cycle(opr, t7)['TSFC']
+            if tsfc < best_TSFC:
+                best_TSFC = tsfc
+                OPR, T7 = opr, t7
+    print(f'Minimum TSFC = {best_TSFC:.2f} g/(N*h) at OPR = {OPR:.2f}, T7 = {T7:.1f} K')
+else:
+    tsfc = run_cycle(OPR, T7)["TSFC"]
+
+print(f'The TSFC is {tsfc:.2f} g /(N*h)')
 
 # Design point at the optimum
 design = run_cycle(OPR, T7)
@@ -160,9 +169,9 @@ print(f'The Specific Thrust is {ST:.2f} N*s/kg')
 
 # %% Geometry definition
 ## Thrust Parameters
-climb_angle = 0  # degrees (take-off: flight path horizontal, AoC = 0)
+climb_angle = 15 # degrees
 GE = True # Ground effect
-req = thrust_calculation.thrust_requirement(M0, GE,climb_angle,
+req = thrust_calculation.thrust_requirement(M0, GE, climb_angle,
                                             result_0.v, result_0.d, fuel_mass, number_engines)
 Thrust_request = req.thrust_per_engine
 print(f'The required thrust is {Thrust_request:.2f} N')

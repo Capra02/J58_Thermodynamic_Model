@@ -39,13 +39,15 @@ PR = 1 + s_pr * (PR_map - 1). The flow scale factor also absorbs the map's own
 flow units, so the design corrected flow can be expressed in any units.
 """
 
-import math
+#import math
+
 import sys
 from collections.abc import Callable, Iterator
-from project_dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+
+from Helpers.project_dataclasses import dataclass
 
 MAP_DIR = Path(__file__).resolve().parent
 ROOT = MAP_DIR.parent

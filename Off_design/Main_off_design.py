@@ -5,16 +5,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import numpy as np
 import pandas as pd
 
 
 from import_maps_off_design import load_compressor_map, load_turbine_map
 
-import ideal_gas
+from Helpers import ideal_gas
 #from  Off_design import stators_off_design, rotors_off_design
-import thrust_calculation
-from ideal_gas import R
+from Helpers.ideal_gas import R
 
 # %% Gas data
 k_air = 1.4  # dry air
@@ -50,7 +48,7 @@ t0, p0 = isa(altitude)
 print(f"ISA at {altitude:.0f} m: T = {t0:.2f} K, P = {p0:.1f} Pa")
 
 # Other quantities calculations
-result_0 = ideal_gas.free_stream(t0,p0,M0,k_air)
+result_0 = ideal_gas.free_stream(t0, p0, M0, k_air)
 
 # %% Fixed geometry and design point exported by the design run (project root):
 # design_areas.csv (station areas) and design_point.csv (map-scaling data).
@@ -85,6 +83,10 @@ nozzle_efficiency = 0.97
 # Fuel properties
 LHV = 43.5e6  # J/kg
 
+# regime di rotazione da assumere: le eq che chiudono sono bilancio di portata in uscita da combustore=turbina
+# uscita turbina = uscita ugello
+# beta comp da assumere, la t4 da assumere e beta in turbina da assumere o regime di rotazione
+# si suppone beta di design / ultimo beta calcolato, si esegue ciclo while
 # %% Maps scaled to the design point read from design_point.csv (they reproduce
 # it exactly at Nc = 1)
 comp_map = load_compressor_map().scaled(
@@ -93,6 +95,7 @@ comp_map = load_compressor_map().scaled(
     design_eta=dp_df["eta_c"],
     beta=0.6,
 )
+# definire regime di rotazione corretto di design, assumerlo da funzione caricata, sia per compressore che per turbina
 turb_map = load_turbine_map().scaled(
     design_flow=dp_df["wc4_design"],
     design_pr=dp_df["PR_t"],
@@ -102,25 +105,6 @@ turb_map = load_turbine_map().scaled(
 
 
 # %% Off_design helpers
-def mass_flow_param(M, T, P, A, k):
-    """Mass flow [kg/s] through area A at total T, P and Mach M."""
-    p = ideal_gas.static_pressure_from_mach(P,M,k)
-    t = ideal_gas.static_temperature_from_mach(T,M,k)
-    density = p / (R*t)
-    a = ideal_gas.sound_speed(M,t)
-    return A * density * a * M
-
-def mach_from_mdot(m_dot, T, P, A, k):
-    """Subsonic Mach such that mass_flow_param(M, T, P, A, k) == m_dot (bisection)."""
-    lo, hi = 1e-4, 1.0
-    for _ in range(80):
-        mid = 0.5 * (lo + hi)
-        if mass_flow_param(mid, T, P, A, k) < m_dot:
-            lo = mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)
-
 def bypass_ratio(flight_mach):
     """Percentage of air mass flow that enters the core, first estimate"""
     if flight_mach > 2:
@@ -158,190 +142,3 @@ def off_design_cycle(m_air, Nc, T4, T7=None):
     # TODO migliora la formattazione, definisci la funzione ugello e richiamala
 
 
-
-# %% Air mass flow
-# TODO given the flight conditions and given the output of the intake calculate the properties and then the mach number at compressor inlet
-m_air = mass_flow_param(
-    M2,
-    ideal_gas.total_temperature_from_mach(t0, M0, k_air),
-    ideal_gas.total_pressure_from_mach(p0, M0, k_air) * p_ratio_intake,
-    A2,
-    k_air,
-)
-print(
-    f"\nAir mass flow from A2 = {A2:.4f} m^2 at M2 = {M2}: m_air = {m_air:.2f} kg/s "
-    f"(design: {dp['m_air']:.2f} kg/s)"
-)
-
-
-
-# %% Climb off-design conditions (specs table): cond. 3 min fuel, 4 max thrust, 5 min TSFC
-# Cond. 4 - maximum thrust: T4 = T4_max, afterburner ON at T7 = T7_max
-cond4 = solve_operating_point(T4_max, T7_max)
-if cond4 is None or cond4["thrust"] <= 0:
-    raise RuntimeError("No valid matching root for the max-thrust climb point (T4 = T4_max, AB ON)")
-print(
-    f"Cond. 4 (max thrust): Nc = {cond4['Nc']:.4f}, res_flow = {cond4['res_flow']:.2e}, "
-    f"res_power = {cond4['res_power']:.2e} J/kg, OPR = {cond4['OPR']:.3f}, "
-    f"eta_c = {cond4['eta_c']:.4f} -> thrust = {cond4['thrust']:.1f} N, "
-    f"TSFC = {cond4['TSFC']:.2f} g/(N*h)"
-)
-
-# Conds. 3/5 - throttle scan (T4) with afterburner OFF. Valid points: thrust > 0 and
-# f_tot > 0 (below T4 ~ 570 K the fuel flow would be negative, non-physical).
-# m_air is fixed by A2, so minimum fuel consumption = minimum f_tot.
-T4_grid = np.linspace(570.0, T4_max, 60)
-scan = []
-for t4 in T4_grid:
-    cyc = solve_operating_point(float(t4), None)
-    if cyc is not None and cyc["thrust"] > 0 and cyc["f_tot"] > 0:
-        scan.append(cyc)
-if not scan:
-    raise RuntimeError("No valid operating point found in the T4 scan (afterburner OFF)")
-scan_df = pd.DataFrame([{
-    "T4 [K]": c["T4"], "Nc": c["Nc"], "OPR": c["OPR"], "thrust [N]": c["thrust"],
-    "TSFC [g/(N h)]": c["TSFC"], "m_fuel [kg/s]": c["f_tot"] * m_air, "f_tot": c["f_tot"],
-} for c in scan])
-print("\nOff_design operating line, climb, afterburner OFF (throttle scan):")
-print(scan_df.to_string(index=False, float_format=lambda v: f"{v:.4g}"))
-cond3 = min(scan, key=lambda c: c["f_tot"])  # cond. 3: minimum fuel consumption
-cond5 = min(scan, key=lambda c: c["TSFC"])    # cond. 5: minimum TSFC
-print(
-    f"Cond. 3 (min fuel):   T4 = {cond3['T4']:.0f} K, Nc = {cond3['Nc']:.4f}, "
-    f"thrust = {cond3['thrust']:.1f} N, m_fuel = {cond3['f_tot'] * m_air:.4f} kg/s, "
-    f"TSFC = {cond3['TSFC']:.2f} g/(N*h)"
-)
-print(
-    f"Cond. 5 (min TSFC):   T4 = {cond5['T4']:.0f} K, Nc = {cond5['Nc']:.4f}, "
-    f"thrust = {cond5['thrust']:.1f} N, m_fuel = {cond5['f_tot'] * m_air:.4f} kg/s, "
-    f"TSFC = {cond5['TSFC']:.2f} g/(N*h)"
-)
-print(
-    "Note: with fixed geometry m_air is constant, so fuel consumption decreases "
-    "monotonically with the throttle: conds. 3 and 5 sit at the lowest T4 with "
-    "positive fuel flow."
-)
-
-conditions = [
-    ("3 climb min fuel", cond3),
-    ("4 climb max thrust", cond4),
-    ("5 climb min TSFC", cond5),
-]
-
-
-# %% Table B: performance summary of the three climb conditions
-def summary_row(name, cyc):
-    return {
-        "condition": name,
-        "T4 [K]": cyc["T4"],
-        "afterburner": "ON" if cyc["afterburner"] else "OFF",
-        "T7 [K]": cyc["T7"],
-        "Nc": cyc["Nc"],
-        "beta_c": cyc["beta_c"],
-        "OPR": cyc["OPR"],
-        "eta_c": cyc["eta_c"],
-        "PR_t": cyc["PR_t"],
-        "eta_t": cyc["eta_t"],
-        "thrust [N]": cyc["thrust"],
-        "ST [N s/kg]": cyc["ST"],
-        "TSFC [g/(N h)]": cyc["TSFC"],
-        "m_fuel [kg/s]": cyc["f_tot"] * m_air,
-        "f_tot": cyc["f_tot"],
-        "A9 [m^2]": cyc["A9"],
-    }
-
-
-summary_df = pd.DataFrame([summary_row(name, cyc) for name, cyc in conditions])
-print("\nTable B - performance summary, climb off-design:")
-print(summary_df.to_string(index=False, float_format=lambda v: f"{v:.4g}"))
-
-
-# %% Table A: station table (with areas) for each condition
-def station_table(cyc):
-    df = pd.DataFrame(
-        columns=[
-            "station", "T [K]", "P [Pa]", "t [K]", "p [Pa]", "d [kg/m^3]",
-            "M", "a [m/s]", "v [m/s]", "m_dot [kg/s]", "A [m^2]",
-        ]
-    )
-
-    def add_station(name, T, P, k, A, m_dot):
-        M = mach_from_mdot(m_dot, T, P, A, k)
-        r = station_state(T, P, k, M)
-        df.loc[len(df)] = {
-            "station": name, "T [K]": r.T, "P [Pa]": r.P, "t [K]": r.t,
-            "p [Pa]": r.p, "d [kg/m^3]": r.d, "M": r.M, "a [m/s]": r.a,
-            "v [m/s]": r.v, "m_dot [kg/s]": m_dot, "A [m^2]": A,
-        }
-
-    r0 = station_state(cyc["T0"], cyc["P0"], k_air, M0)
-    df.loc[len(df)] = {
-        "station": "0", "T [K]": r0.T, "P [Pa]": r0.P, "t [K]": r0.t,
-        "p [Pa]": r0.p, "d [kg/m^3]": r0.d, "M": r0.M, "a [m/s]": r0.a,
-        "v [m/s]": r0.v, "m_dot [kg/s]": m_air,
-        "A [m^2]": m_air / (r0.d * r0.v),  # capture streamtube area
-    }
-    add_station("2", cyc["T2"], cyc["P2"], k_air, A2, m_air)
-    add_station("3", cyc["T3"], cyc["P3"], k_air, A3, m_air)
-    add_station("4", cyc["T4"], cyc["P4"], k_gas, A4, m_air * (1 + cyc["f"]))
-    add_station("5", cyc["T5"], cyc["P5"], k_gas, A5, m_air * (1 + cyc["f"]))
-    add_station("7", cyc["T7"], cyc["P7"], k_gas, A7, m_air * (1 + cyc["f_tot"]))
-    df.loc[len(df)] = {
-        "station": "9", "T [K]": cyc["r9"].T, "P [Pa]": cyc["r9"].P,
-        "t [K]": cyc["r9"].t, "p [Pa]": cyc["r9"].p, "d [kg/m^3]": cyc["r9"].d,
-        "M": cyc["M9"], "a [m/s]": cyc["r9"].a, "v [m/s]": cyc["r9"].v,
-        "m_dot [kg/s]": cyc["m9"], "A [m^2]": cyc["A9"],  # required variable-geometry area
-    }
-    return df
-
-
-for name, cyc in conditions:
-    print(f"\nTable A - cycle data, climb off-design, cond. {name}:")
-    print(station_table(cyc).to_string(index=False, float_format=lambda v: f"{v:.4g}"))
-
-# %% Constraint checks from the specs (T2, M2 identical for all conditions: m_air fixed by A2)
-tab4 = station_table(cond4)
-M2_off = float(tab4.loc[tab4["station"] == "2", "M"].iloc[0])
-print(
-    f"\nConstraint checks: T2 = {cond4['T2']:.1f} K (limits 233-700 K), "
-    f"M2 = {M2_off:.3f} (limit < 0.5), T4 <= {T4_max:.1f} K (2000 degF), "
-    f"T7 <= {T7_max:.0f} K (3200 degF)"
-)
-print(
-    "Required nozzle exit area A9 per condition: "
-    + ", ".join(f"{name}: {cyc['A9']:.4f} m^2" for name, cyc in conditions)
-    + f" (design A9 = {A9_design:.4f} m^2, variable-geometry exhaust)"
-)
-
-
-# %% Table C: aircraft data + required vs produced thrust
-req = thrust_calculation.thrust_requirement(
-    M0, climb_angle, cond4["v0"], cond4["d0"], fuel_mass, number_engines
-)
-aircraft_df = pd.DataFrame([{
-    "Mach": M0,
-    "altitude [m]": altitude,
-    "fuel mass [kg]": fuel_mass,
-    "engines": number_engines,
-    "climb angle (AoC) [deg]": req.angle_of_climb,
-    "AoA [deg]": req.angle_of_attack,
-    "L/D": req.L_over_D,
-    "CL": req.lift_coefficient,
-    "required thrust/engine [N]": req.thrust_per_engine,
-}])
-print("\nTable C - aircraft data, climb:")
-print(aircraft_df.to_string(index=False, float_format=lambda v: f"{v:.4g}"))
-
-print(
-    f"\nClimb angle {climb_angle:.0f} deg (assumed) -> AoA = {req.angle_of_attack:.2f} deg, "
-    f"L/D = {req.L_over_D:.2f}"
-)
-print(f"Required thrust per engine: {req.thrust_per_engine:.1f} N")
-for name, cyc in conditions:
-    margin = 100 * (cyc["thrust"] / req.thrust_per_engine - 1)
-    verdict = "adequate" if cyc["thrust"] >= req.thrust_per_engine else "NOT adequate"
-    print(
-        f"Cond. {name}: produced {cyc['thrust']:.1f} N per engine "
-        f"({margin:+.1f}% vs required) -> {verdict}; "
-        f"ST {cyc['ST']:.2f} N*s/kg, TSFC {cyc['TSFC']:.2f} g/(N*h), f = {cyc['f_tot']:.4f}"
-    )
