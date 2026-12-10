@@ -4,15 +4,6 @@ from Helpers import ideal_gas
 from Helpers.ideal_gas import R
 from Helpers.project_dataclasses import ThermoState
 
-# Reference (standard-day) conditions used to correct speeds and mass flows
-# for the compressor/turbine maps
-T_REF = 288.15  # K, standard-day reference temperature
-P_REF = 101325.0  # Pa, standard-day reference pressure
-
-def corrected_flow(m_dot, t_total, p_total, p_ref=P_REF, t_ref=T_REF):
-    """Mass flow referred to the map reference conditions (corrected flow)"""
-    return m_dot * math.sqrt(t_total / t_ref) / (p_total / p_ref)
-
 
 def compressor(T_in, P_in, k, OPR, eta_comp, M_out):
     """Compressor station, behavior for generic compressor stages, number of stages is not necessary"""

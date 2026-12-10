@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 from Design import combustors_design, rotors_design, stators_design
-from Helpers import ideal_gas, project_dataclasses, thrust_calculation
+from Helpers import corrected_regimes, ideal_gas, thrust_calculation
 from Helpers.ideal_gas import R
 
 # Gas  Data
@@ -52,6 +52,7 @@ Search = False
 if not Search:
     OPR = 9.3
     T7 = 1800
+
 
 # %% DataFrames for properties and performance
 fluid_df = pd.DataFrame({
@@ -167,8 +168,7 @@ if TSFC > 175:
     print('The TSFC is higher than 175 g/(N*h)')
 print(f'The Specific Thrust is {ST:.2f} N*s/kg')
 
-# %% Geometry definition
-## Thrust Parameters
+# %% Thrust Parameters
 climb_angle = 15 # degrees
 GE = True # Ground effect
 req = thrust_calculation.thrust_requirement(M0, GE, climb_angle,
@@ -176,6 +176,7 @@ req = thrust_calculation.thrust_requirement(M0, GE, climb_angle,
 Thrust_request = req.thrust_per_engine
 print(f'The required thrust is {Thrust_request:.2f} N')
 
+# %% Geometry definition
 # Areas
 m_air = Thrust_request / ST
 mf_fuel = f * m_air
@@ -203,9 +204,9 @@ design_point = pd.DataFrame({
                  'wc4_design', 'PR_t', 'eta_t'],
     'value': [
         m_air,                                     # kg/s
-        rotors_design.corrected_flow(m_air, result_2.T, result_2.P),          # compressor map design flow
+        corrected_regimes.corrected_flow(m_air, result_2.T, result_2.P),          # compressor map design flow
         OPR, result_3.eta_is,                      # compressor map design PR and eta
-        rotors_design.corrected_flow(m_air * (1 + result_4.f), result_4.T, result_4.P),  # turbine map design flow
+        corrected_regimes.corrected_flow(m_air * (1 + result_4.f), result_4.T, result_4.P),  # turbine map design flow
         result_4.P / result_5.P, result_5.eta_is,  # turbine map design PR and eta
     ],
 })
