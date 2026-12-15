@@ -53,6 +53,7 @@ if not Search:
     OPR = 9.3
     T7 = 1800
 
+N = 7300 # Rotation speed, assumed from graphics
 
 # %% DataFrames for properties and performance
 fluid_df = pd.DataFrame({
@@ -177,9 +178,15 @@ Thrust_request = req.thrust_per_engine
 print(f'The required thrust is {Thrust_request:.2f} N')
 
 # %% Geometry definition
-# Areas
+
 m_air = Thrust_request / ST
 mf_fuel = f * m_air
+
+# Corrected regimes
+m_corr_comp = corrected_regimes.corrected_flow(m_air,result_2.T,result_2.p)
+m_corr_turb = corrected_regimes.corrected_flow(m_air(1+result_4.f),result_4.T,result_4.p)
+N_corr_comp = corrected_regimes.corrected_speed(N,result_4.T)
+# Areas
 A2 = m_air / (result_2.d * result_2.v)
 A3 = m_air / (result_3.d * result_3.v)
 A4 = m_air / (result_4.d * result_4.v)

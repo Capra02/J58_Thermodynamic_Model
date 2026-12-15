@@ -1,5 +1,3 @@
-import math
-
 from Helpers import ideal_gas
 from Helpers.ideal_gas import R
 from Helpers.project_dataclasses import ThermoState

@@ -4,17 +4,23 @@ P_REF = 101325 # K, standard-day reference temperature
 T_REF = 288.15 # Pa, standard-day reference pressure
 
 
-def reduced_parameters(p, T):
+def reduced_pressure(p, T):
 	"""Calculates the reduced parameters for operating condition"""
 	delta = p / P_REF
-	theta = T / T_REF
-	return delta, theta
+	return delta
+
+def reduced_temperature(total_temperature):
+	theta = total_temperature / T_REF
+	return theta
 
 
-def corrected_flow(m_dot, theta, delta):
+def corrected_flow(m_dot, total_temperature, pressure):
 	"""Mass flow referred to the map reference conditions (corrected flow)"""
+	delta = reduced_pressure(pressure)
+	theta = reduced_temperature(total_temperature)
 	return m_dot * math.sqrt(theta) / (delta)
 
 
-def corrected_speed(N, theta):
+def corrected_speed(N, total_temperature):
+	theta = reduced_temperature(total_temperature)
 	return N / math.sqrt(theta)
