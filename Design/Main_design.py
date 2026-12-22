@@ -55,6 +55,10 @@ if not Search:
 
 N = 7300 # Rotation speed, assumed from graphics
 
+# Thrust calculation parameters
+climb_angle = 15 # degrees
+GE = True # Ground effect
+
 # %% DataFrames for properties and performance
 fluid_df = pd.DataFrame({
     'station': pd.Series(dtype='str'),
@@ -170,8 +174,6 @@ if TSFC > 175:
 print(f'The Specific Thrust is {ST:.2f} N*s/kg')
 
 # %% Thrust Parameters
-climb_angle = 15 # degrees
-GE = True # Ground effect
 req = thrust_calculation.thrust_requirement(M0, GE, climb_angle,
                                             result_0.v, result_0.d, fuel_mass, number_engines)
 Thrust_request = req.thrust_per_engine
@@ -183,9 +185,11 @@ m_air = Thrust_request / ST
 mf_fuel = f * m_air
 
 # Corrected regimes
-m_corr_comp = corrected_regimes.corrected_flow(m_air,result_2.T,result_2.p)
-m_corr_turb = corrected_regimes.corrected_flow(m_air(1+result_4.f),result_4.T,result_4.p)
-N_corr_comp = corrected_regimes.corrected_speed(N,result_4.T)
+m_corr_comp = corrected_regimes.corrected_flow(m_air,result_2.T,result_2.P)
+m_corr_turb = corrected_regimes.corrected_flow(m_air(1+result_4.f),result_4.T,result_4.P)
+N_corr_comp = corrected_regimes.corrected_speed(N,result_2.T)
+N_corr_turb = corrected_regimes.corrected_speed(N,result_4.T)
+
 # Areas
 A2 = m_air / (result_2.d * result_2.v)
 A3 = m_air / (result_3.d * result_3.v)
@@ -207,13 +211,15 @@ print(f'Areas exported to {areas_csv}')
 # Export the design-point data needed by the off-design analysis to scale the
 # compressor and turbine maps
 design_point = pd.DataFrame({
-    'parameter': ['m_air', 'wc2_design', 'OPR', 'eta_c',
-                 'wc4_design', 'PR_t', 'eta_t'],
+    'parameter': ['m_air', 'wc2_design', 'N2_design','OPR', 'eta_c',
+                 'wc4_design','N4_design', 'PR_t', 'eta_t'],
     'value': [
         m_air,                                     # kg/s
-        corrected_regimes.corrected_flow(m_air, result_2.T, result_2.P),          # compressor map design flow
+        m_corr_comp,          # compressor map design flow
+        N_corr_comp,
         OPR, result_3.eta_is,                      # compressor map design PR and eta
-        corrected_regimes.corrected_flow(m_air * (1 + result_4.f), result_4.T, result_4.P),  # turbine map design flow
+        m_corr_turb,  # turbine map design flow
+        N_corr_turb,
         result_4.P / result_5.P, result_5.eta_is,  # turbine map design PR and eta
     ],
 })
@@ -223,15 +229,7 @@ print(f'Design point data exported to {design_point_csv}')
 
 # %% Output tables required by the specs: (A) cycle data, (B) performance, (C) aircraft data
 # Table A: add mass flow and area per station (A0 = capture streamtube area)
-fluid_df['m_dot [kg/s]'] = [
-    m_air,                                   # 0
-    m_air,                                   # 2
-    m_air,                                   # 3
-    m_air * (1 + result_4.f),                # 4
-    m_air * (1 + result_4.f),                # 5
-    m_air * (1 + f),                         # 7
-    m_air * (1 + f),                         # 9
-]
+
 fluid_df['A [m^2]'] = [
     m_air / (result_0.d * result_0.v),       # 0 capture area
     A2, A3, A4, A5, A7, A9,
