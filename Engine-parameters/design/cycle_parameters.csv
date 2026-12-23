@@ -1,0 +1,5 @@
+parameter,value,description
+OPR,9.3,Overall pressure ratio (7<OPR<10)
+T4,1366.5,Turbine inlet temperature [K] (T4_max = 1366.5 K)
+T7,1800,Afterburner outlet temperature [K] (1700<T7<2033)
+N,7300,Rotation speed [rpm] (assumed from graphics)

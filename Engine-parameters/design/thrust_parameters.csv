@@ -1,0 +1,3 @@
+parameter,value,description
+climb_angle,15,Climb angle [degrees]
+GE,True,Ground effect

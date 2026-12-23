@@ -1,0 +1,6 @@
+parameter,value,description
+M2,0.3,Compressor inlet
+M3,0.25,Compressor exit
+M4,0.3,Turbine inlet
+M5,0.4,Turbine outlet
+M7,0.25,Afterburner inlet and outlet

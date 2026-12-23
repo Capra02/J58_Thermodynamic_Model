@@ -1,0 +1,5 @@
+parameter,value,description
+altitude,0,Altitude [m] (take-off at sea level)
+M0,0.32,Flight Mach Number
+fuel_mass,34019,Fuel mass [kg]
+number_engines,1,Number of engines

@@ -4,51 +4,39 @@ from pathlib import Path
 import pandas as pd
 
 from Design import combustors_design, rotors_design, stators_design
+from Design.inputs_loader import load_design_inputs
 from Helpers import corrected_regimes, ideal_gas, thrust_calculation
+from Helpers.atmosphere import isa
 from Helpers.ideal_gas import R
 
-# Gas  Data
-k_air = 1.4 # for dry air
-k_gas = 1.33 # for combustion products
+# Input parameters are loaded from Engine-parameters/ (common) and
+# Engine-parameters/design/ (design-only)
+cfg = load_design_inputs()
 
-# Flight conditions
-# The design condition is takeoff condition
-p0 = 101325 # Ambient pressure
-t0 = 288.15
-M0 = 0.32
-fuel_mass = 34019 # kg
-number_engines = 1
+# Gas data
+k_air, k_gas = cfg.k_air, cfg.k_gas
+
+# Flight conditions (the design condition is take-off)
+t0, p0 = isa(cfg.altitude)
+M0 = cfg.M0
+fuel_mass, number_engines = cfg.fuel_mass, cfg.number_engines
 
 # Mach numbers
-M2 = 0.3  # Compressor inlet
-M3 = 0.25 # Compressor exit
-M4 = 0.3 # Turbine inlet
-M5 = 0.4 # Turbine outlet
-M7 = 0.25 # Afterburner inlet and outlet
+M2, M3, M4, M5, M7 = cfg.M2, cfg.M3, cfg.M4, cfg.M5, cfg.M7
 
 # Efficiencies
-p_ratio_intake = 0.97 # Intake efficiency
-eta_comp = 0.9 # Compressor polytropic efficiency
-p_ratio_combustor = 0.95 # pressure losses inside the combustor
-eta_combustor = 0.97 # non-perfect combustion
-eta_turb = 0.89 # Turbine isoentropic efficiency
-eta_mech = 0.99 # Turbine mechanical efficiency
-eta_afterburner = 0.95 # non-perfect combustion
-p_ratio_afterburner = 0.95 # pressure losses inside the afterburner
-nozzle_efficiency = 0.97 # isoentropic
+p_ratio_intake, eta_comp = cfg.p_ratio_intake, cfg.eta_comp
+p_ratio_combustor, eta_combustor = cfg.p_ratio_combustor, cfg.eta_combustor
+eta_turb, eta_mech = cfg.eta_turb, cfg.eta_mech
+eta_afterburner, p_ratio_afterburner = cfg.eta_afterburner, cfg.p_ratio_afterburner
+nozzle_efficiency = cfg.nozzle_efficiency
 
-
-# Combustors
-LHV = 43.5e6 # J/kg
-T4 = 1366.5  # T4_max = 1366.5 K
-
-OPR = 9.3 # 7<OPR<10
-T7 = 1800  # 1700<T7<2033 [K]
-N = 7300 # Rotation speed, assumed from graphics
+# Cycle parameters
+OPR, T4, T7 = cfg.OPR, cfg.T4, cfg.T7
+N, LHV = cfg.N, cfg.LHV
 
 # Thrust calculation parameters
-climb_angle = 15 # degrees
-GE = True # Ground effect
+climb_angle, GE = cfg.climb_angle, cfg.GE
 
 # %% DataFrames for properties and performance
 fluid_df = pd.DataFrame(columns=['station', 'T [K]', 'P [Pa]', 'H [J/kg]', 't [K]',
@@ -104,11 +92,11 @@ TSFC = (f / ST) * 1000 * 3600 # g/(N*h) Thrust Specific Fuel Consumption
 
 
 # %% Performance
-print(f'The TSFC is {TSFC:.2f} g /(N*h)')
 if TSFC > 175:
-    print('The TSFC is higher than 175 g/(N*h)')
+    raise ValueError('The TSFC is higher than 175 g/(N*h)')
+print(f'The TSFC is {TSFC:.2f} g /(N*h)')
 
-# Design point at the optimum
+# Design point
 add_fluid('0', result_0)
 add_fluid('2', result_2)
 add_fluid('3', result_3)

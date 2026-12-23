@@ -1,0 +1,8 @@
+parameter,value,description
+p_ratio_intake,0.97,Intake pressure ratio in subsonic flight
+p_ratio_combustor,0.95,Pressure losses inside the combustor
+eta_combustor,0.97,Combustor efficiency (non-perfect combustion)
+eta_mech,0.99,Turbine mechanical efficiency
+eta_afterburner,0.95,Afterburner efficiency (non-perfect combustion)
+p_ratio_afterburner,0.95,Pressure losses inside the afterburner
+nozzle_efficiency,0.97,Nozzle isoentropic efficiency

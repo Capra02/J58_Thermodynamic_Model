@@ -1,0 +1,3 @@
+parameter,value,description
+eta_comp,0.9,Compressor polytropic efficiency
+eta_turb,0.89,Turbine isoentropic efficiency

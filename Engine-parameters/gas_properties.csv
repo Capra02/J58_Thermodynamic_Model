@@ -1,0 +1,3 @@
+parameter,value,description
+k_air,1.4,Specific heat ratio for dry air
+k_gas,1.33,Specific heat ratio for combustion products
