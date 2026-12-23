@@ -14,13 +14,6 @@ from Helpers import ideal_gas, corrected_regimes
 #from  Off_design import stators_off_design, rotors_off_design
 from Helpers.ideal_gas import R
 
-# %% Gas data
-k_air = 1.4  # dry air
-k_gas = 1.33  # combustion products
-cp_air = ideal_gas.specific_heat_capacity(k_air)
-cp_gas = ideal_gas.specific_heat_capacity(k_gas)
-
-
 # %% Flight conditions
 M0 = 1.53
 altitude = 15298 # m
@@ -28,6 +21,21 @@ fuel_mass = 15377 # kg
 number_engines = 2
 climb_angle = 4.0  # degrees, assumed
 afterburner = True
+
+k_air = 1.4  # dry air
+k_gas = 1.33  # combustion products
+
+p_ratio_combustor = 0.95
+eta_comb = 0.97
+eta_mech = 0.99
+eta_afterburner = 0.95
+p_ratio_afterburner = 0.95
+nozzle_efficiency = 0.97
+
+# Fuel properties
+LHV = 43.5e6  # J/kg
+
+
 # TODO inserisci variabile libera di ricerca che definisce la manetta del pilota, parametrizzare f ed f_ab in funzione della manetta?
 
 # %% Standard atmosphere (ISA)
@@ -73,15 +81,6 @@ T7_max = 2033  # K (3200 degF limit)
 p_ratio_intake = (
     1 - 0.075 * (M0 - 1) ** 1.35 if M0 >= 1 else 0.97
 )  # supersonic intake recovery
-p_ratio_combustor = 0.95
-eta_comb = 0.97
-eta_mech = 0.99
-eta_afterburner = 0.95
-p_ratio_afterburner = 0.95
-nozzle_efficiency = 0.97
-
-# Fuel properties
-LHV = 43.5e6  # J/kg
 
 # regime di rotazione da assumere: le eq che chiudono sono bilancio di portata in uscita da combustore=turbina
 # uscita turbina = uscita ugello
