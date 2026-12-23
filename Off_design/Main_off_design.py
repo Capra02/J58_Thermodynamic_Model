@@ -7,10 +7,10 @@ sys.path.insert(0, str(ROOT))
 
 import pandas as pd
 
-
+from Off_design import stators_off_design, rotors_off_design, combustors_off_design
 from import_maps_off_design import load_compressor_map, load_turbine_map
 
-from Helpers import ideal_gas
+from Helpers import ideal_gas, corrected_regimes
 #from  Off_design import stators_off_design, rotors_off_design
 from Helpers.ideal_gas import R
 
@@ -50,15 +50,15 @@ print(f"ISA at {altitude:.0f} m: T = {t0:.2f} K, P = {p0:.1f} Pa")
 # Other quantities calculations
 result_0 = ideal_gas.free_stream(t0, p0, M0, k_air)
 
-# %% Fixed geometry and design point exported by the design run (project root):
-# design_areas.csv (station areas) and design_point.csv (map-scaling data).
-# The off-design does NOT re-run the design cycle.
+# %% Fixed geometry and design point exported by the design run
+# (Engine-parameters/): design_areas.csv (station areas) and design_point.csv
+# (map-scaling data). The off-design does NOT re-run the design cycle.
 
-dp_df = pd.read_csv(ROOT / "design_point.csv")
-print(    "Design point read from design_point.csv")
+dp_df = pd.read_csv(ROOT / "Engine-parameters" / "design_point.csv")
+print(    "Design point read from Engine-parameters/design_point.csv")
 
-areas_df = pd.read_csv(ROOT / "design_areas.csv")
-print("Areas Imported from design_areas.csv"
+areas_df = pd.read_csv(ROOT / "Engine-parameters" / "design_areas.csv")
+print("Areas Imported from Engine-parameters/design_areas.csv"
 )
 
 # %% Engine parameters (geometry-independent, same as design)
@@ -111,34 +111,51 @@ def bypass_ratio(flight_mach):
         bypass_ratio = 1 - 0.32 * (flight_mach-2)
         return bypass_ratio
 
+fluid_df = pd.DataFrame({
+    'station': pd.Series(dtype='str'),
+    'T [K]': pd.Series(dtype='float64'),
+    'P [Pa]': pd.Series(dtype='float64'),
+    'H [J/kg]': pd.Series(dtype='float64'),
+    't [K]': pd.Series(dtype='float64'),
+    'p [Pa]': pd.Series(dtype='float64'),
+    'h [J/kg]': pd.Series(dtype='float64'),
+    'd [kg/m^3]': pd.Series(dtype='float64'),
+    'M': pd.Series(dtype='float64'),
+    'a [m/s]': pd.Series(dtype='float64'),
+    'v [m/s]': pd.Series(dtype='float64')
+})
+perf_df = pd.DataFrame(columns=['station', 'Enthalpic jump', 'Isoentropic efficiency', 'f'])
+
 # %% Off_design cycle: mass flow fixed by A2, Nc solves the turbine flow matching
-def off_design_cycle(m_air, Nc, T4, T7=None):
-    # Intake
-    result_2 = stators_off_design.intake(result_0.T, result_0.P, k_air, p_ratio_intake) 
-    
+
+# Intake
+T2,P2  = stators_off_design.intake(result_0.T, result_0.P, k_air, p_ratio_intake)
 
 
-    # TODO First Compressor
-    
-    # TODO Bypass
+
+# TODO First Compressor
+
+# TODO Bypass
+if M0>2:
+
+else:
+
+# TODO Combustor
+
+# TODO Turbine
 
 
-    # TODO Combustor
+# TODO insert mixer
+if M0>2:
 
-    # TODO Turbine
+else:
 
+# TODO Afterburner
+if afterburner:
 
-    # TODO insert mixer
-    if M0>2:
-
-    else:
-
-    # TODO Afterburner
-    if afterburner:
-
-    else:
+else:
 
 
-    # TODO migliora la formattazione, definisci la funzione ugello e richiamala
+# TODO migliora la formattazione
 
 

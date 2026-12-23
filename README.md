@@ -1,7 +1,7 @@
-# JU-58_Thermodynamic_Model
+# J-58_Thermodynamic_Model
 
-Project part of the Aircraft Engines course held by professor Benini and engineer Magrini at the Università di Padova.
-Project classes were held by engineer Buosi.
+The engine model is a 0D analysis of an engine that shares similar flight conditions to the Pratt & Whitney J58.
+It is part of the Aircraft Engines course held at the Università di Padova.
 
 It is currently WIP.
 

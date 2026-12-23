@@ -10,7 +10,7 @@ def intake(T_in, P_in, k, p_ratio):
     T_out = T_in  # Adiabatic Intake
     P_out = P_in * p_ratio
 
-    return FlowState(T_out, P_out)
+    return T_out, P_out
 
 
 def nozzle(T_in, P_in, k, efficiency, p_amb):

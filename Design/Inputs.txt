@@ -1,0 +1,42 @@
+# Gas  Data
+k_air = 1.4 # for dry air
+k_gas = 1.33 # for combustion products
+
+# Flight conditions
+# The design condition is takeoff condition
+p0 = 101325 # Ambient pressure
+t0 = 288.15
+M0 = 0.32
+fuel_mass = 34019 # kg
+number_engines = 1
+
+# Mach numbers
+M2 = 0.3  # Compressor inlet
+M3 = 0.25 # Compressor exit
+M4 = 0.3 # Turbine inlet
+M5 = 0.4 # Turbine outlet
+M7 = 0.25 # Afterburner inlet and outlet
+
+# Efficiencies
+p_ratio_intake = 0.97 # Intake efficiency
+eta_comp = 0.9 # Compressor polytropic efficiency
+p_ratio_combustor = 0.95 # pressure losses inside the combustor
+eta_combustor = 0.97 # non-perfect combustion
+eta_turb = 0.89 # Turbine isoentropic efficiency
+eta_mech = 0.99 # Turbine mechanical efficiency
+eta_afterburner = 0.95 # non-perfect combustion
+p_ratio_afterburner = 0.95 # pressure losses inside the afterburner
+nozzle_efficiency = 0.97 # isoentropic
+
+
+# Combustors
+LHV = 43.5e6 # J/kg
+T4 = 1366.5  # T4_max = 1366.5 K
+
+OPR = 9.3 # 7<OPR<10
+T7 = 1800  # 1700<T7<2033 [K]
+N = 7300 # Rotation speed, assumed from graphics
+
+# Thrust calculation parameters
+climb_angle = 15 # degrees
+GE = True # Ground effect
