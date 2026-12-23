@@ -1,0 +1,4 @@
+# Global constant for air gas constant (J/(kg*K))
+R = 287.05
+k_air = 1.4 # for dry air
+k_gas = 1.33 # for combustion products

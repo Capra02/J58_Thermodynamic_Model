@@ -1,7 +1,3 @@
-# Gas  Data
-k_air = 1.4 # for dry air
-k_gas = 1.33 # for combustion products
-
 # Flight conditions
 # The design condition is takeoff condition
 p0 = 101325 # Ambient pressure

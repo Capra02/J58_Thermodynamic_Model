@@ -5,9 +5,6 @@ number_engines = 2
 climb_angle = 4.0  # degrees, assumed
 afterburner = True
 
-k_air = 1.4  # dry air
-k_gas = 1.33  # combustion products
-
 p_ratio_combustor = 0.95
 eta_comb = 0.97
 eta_mech = 0.99
